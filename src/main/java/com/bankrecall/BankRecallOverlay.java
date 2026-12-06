@@ -53,8 +53,9 @@ public class BankRecallOverlay extends Overlay
 			return null;
 		}
 
-		Map<Integer, Integer> remaining = plugin.getRemaining();
-		if (remaining.isEmpty())
+		Map<Integer, Integer> inventory = plugin.getInventoryRemaining();
+		Map<Integer, Integer> equipment = plugin.getEquipmentRemaining();
+		if (inventory.isEmpty() && equipment.isEmpty())
 		{
 			return null;
 		}
@@ -69,10 +70,12 @@ public class BankRecallOverlay extends Overlay
 				continue;
 			}
 
-			int quantity = remaining.getOrDefault(itemManager.canonicalize(child.getItemId()), 0);
-			if (quantity > 0)
+			int itemId = itemManager.canonicalize(child.getItemId());
+			int inventoryQuantity = inventory.getOrDefault(itemId, 0);
+			int equipmentQuantity = equipment.getOrDefault(itemId, 0);
+			if (inventoryQuantity > 0 || equipmentQuantity > 0)
 			{
-				drawHighlight(graphics, child.getBounds(), quantity);
+				drawHighlight(graphics, child.getBounds(), inventoryQuantity, equipmentQuantity);
 			}
 		}
 		graphics.setClip(previousClip);
@@ -94,14 +97,21 @@ public class BankRecallOverlay extends Overlay
 		return visible;
 	}
 
-	private void drawHighlight(Graphics2D graphics, Rectangle bounds, int quantity)
+	private void drawHighlight(Graphics2D graphics, Rectangle bounds, int inventoryQuantity, int equipmentQuantity)
 	{
-		Color colour = config.highlightColour();
-		graphics.setColor(colour);
-		graphics.fill(bounds);
-		graphics.setColor(new Color(colour.getRGB()));
-		graphics.draw(bounds);
+		if (inventoryQuantity > 0 && equipmentQuantity > 0)
+		{
+			int half = bounds.width / 2;
+			drawBox(graphics, new Rectangle(bounds.x, bounds.y, half, bounds.height), config.highlightColour());
+			drawBox(graphics, new Rectangle(bounds.x + half, bounds.y, bounds.width - half, bounds.height),
+				config.equipmentHighlightColour());
+		}
+		else
+		{
+			drawBox(graphics, bounds, inventoryQuantity > 0 ? config.highlightColour() : config.equipmentHighlightColour());
+		}
 
+		int quantity = inventoryQuantity + equipmentQuantity;
 		if (quantity > 1)
 		{
 			String text = String.valueOf(quantity);
@@ -113,5 +123,13 @@ public class BankRecallOverlay extends Overlay
 			graphics.setColor(Color.WHITE);
 			graphics.drawString(text, x, y);
 		}
+	}
+
+	private static void drawBox(Graphics2D graphics, Rectangle bounds, Color colour)
+	{
+		graphics.setColor(colour);
+		graphics.fill(bounds);
+		graphics.setColor(new Color(colour.getRGB()));
+		graphics.draw(bounds);
 	}
 }

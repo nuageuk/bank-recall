@@ -129,24 +129,32 @@ public class BankRecallPlugin extends Plugin
 		}
 	}
 
-	Map<Integer, Integer> getRemaining()
+	Map<Integer, Integer> getInventoryRemaining()
 	{
 		Map<Integer, Integer> inventory = readContainer(InventoryID.INV);
 		Map<Integer, Integer> remaining = new HashMap<>();
-		Map<Integer, Integer> surplus = new HashMap<>();
 		inventorySnapshot.forEach((id, needed) ->
-		{
-			int held = inventory.getOrDefault(id, 0);
-			addPositive(remaining, id, needed - held);
-			addPositive(surplus, id, held - needed);
-		});
+			addPositive(remaining, id, needed - inventory.getOrDefault(id, 0)));
+		return remaining;
+	}
 
-		if (config.trackEquipment())
+	Map<Integer, Integer> getEquipmentRemaining()
+	{
+		Map<Integer, Integer> remaining = new HashMap<>();
+		if (!config.trackEquipment())
 		{
-			Map<Integer, Integer> worn = readContainer(InventoryID.WORN);
-			equipmentSnapshot.forEach((id, needed) ->
-				addPositive(remaining, id, needed - worn.getOrDefault(id, 0) - surplus.getOrDefault(id, 0)));
+			return remaining;
 		}
+
+		Map<Integer, Integer> inventory = readContainer(InventoryID.INV);
+		Map<Integer, Integer> worn = readContainer(InventoryID.WORN);
+		equipmentSnapshot.forEach((id, needed) ->
+		{
+			int surplus = inventorySnapshot.containsKey(id)
+				? Math.max(0, inventory.getOrDefault(id, 0) - inventorySnapshot.get(id))
+				: 0;
+			addPositive(remaining, id, needed - worn.getOrDefault(id, 0) - surplus);
+		});
 		return remaining;
 	}
 
