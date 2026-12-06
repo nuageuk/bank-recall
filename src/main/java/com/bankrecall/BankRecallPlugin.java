@@ -18,6 +18,7 @@ import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.WidgetClosed;
@@ -89,6 +90,8 @@ public class BankRecallPlugin extends Plugin
 
 	private volatile Map<Integer, Integer> inventorySnapshot = Collections.emptyMap();
 	private volatile Map<Integer, Integer> equipmentSnapshot = Collections.emptyMap();
+	private volatile Map<Integer, Integer> inventoryFloor;
+	private volatile Map<Integer, Integer> wornFloor;
 	private boolean recallActive;
 	private boolean layoutQueued;
 
@@ -122,6 +125,8 @@ public class BankRecallPlugin extends Plugin
 		});
 		inventorySnapshot = Collections.emptyMap();
 		equipmentSnapshot = Collections.emptyMap();
+		inventoryFloor = null;
+		wornFloor = null;
 	}
 
 	@Subscribe
@@ -234,6 +239,17 @@ public class BankRecallPlugin extends Plugin
 			Map<Integer, Integer> snapshot = readContainer(InventoryID.INV);
 			if (!snapshot.isEmpty())
 			{
+				if (config.trackEquipment())
+				{
+					Map<Integer, Integer> reconciled = reconcile(equipmentSnapshot, readContainer(InventoryID.WORN),
+						snapshot, inventorySnapshot, inventoryFloor);
+					if (!reconciled.equals(equipmentSnapshot))
+					{
+						equipmentSnapshot = reconciled;
+						saveSnapshot(EQUIPMENT_KEY, reconciled);
+					}
+				}
+				wornFloor = readContainer(InventoryID.WORN);
 				inventorySnapshot = snapshot;
 				saveSnapshot(INVENTORY_KEY, snapshot);
 			}
@@ -243,10 +259,65 @@ public class BankRecallPlugin extends Plugin
 			Map<Integer, Integer> snapshot = readContainer(InventoryID.WORN);
 			if (!snapshot.isEmpty())
 			{
+				Map<Integer, Integer> inventory = readContainer(InventoryID.INV);
+				Map<Integer, Integer> reconciled = reconcile(inventorySnapshot, inventory, snapshot,
+					equipmentSnapshot, wornFloor);
+				if (!reconciled.equals(inventorySnapshot))
+				{
+					inventorySnapshot = reconciled;
+					saveSnapshot(INVENTORY_KEY, reconciled);
+				}
+				inventoryFloor = inventory;
 				equipmentSnapshot = snapshot;
 				saveSnapshot(EQUIPMENT_KEY, snapshot);
 			}
 		}
+	}
+
+	@Subscribe
+	public void onItemContainerChanged(ItemContainerChanged event)
+	{
+		if (event.getContainerId() == InventoryID.INV)
+		{
+			inventoryFloor = lower(inventoryFloor, readContainer(InventoryID.INV));
+		}
+		else if (event.getContainerId() == InventoryID.WORN)
+		{
+			wornFloor = lower(wornFloor, readContainer(InventoryID.WORN));
+		}
+	}
+
+	private static Map<Integer, Integer> reconcile(Map<Integer, Integer> other, Map<Integer, Integer> otherHeld,
+		Map<Integer, Integer> carried, Map<Integer, Integer> replaced, Map<Integer, Integer> floor)
+	{
+		if (floor == null)
+		{
+			return other;
+		}
+
+		Map<Integer, Integer> result = new HashMap<>();
+		other.forEach((id, quantity) ->
+		{
+			int outstanding = Math.max(0, quantity - otherHeld.getOrDefault(id, 0));
+			int held = carried.getOrDefault(id, 0);
+			int recovered = Math.min(outstanding, Math.min(
+				Math.max(0, held - replaced.getOrDefault(id, 0)),
+				Math.max(0, held - floor.getOrDefault(id, 0))));
+			addPositive(result, id, quantity - recovered);
+		});
+		return result;
+	}
+
+	private static Map<Integer, Integer> lower(Map<Integer, Integer> floor, Map<Integer, Integer> current)
+	{
+		if (floor == null)
+		{
+			return null;
+		}
+
+		Map<Integer, Integer> lowered = new HashMap<>();
+		floor.forEach((id, quantity) -> lowered.put(id, Math.min(quantity, current.getOrDefault(id, 0))));
+		return lowered;
 	}
 
 	Map<Integer, Integer> getInventoryRemaining()
@@ -290,6 +361,8 @@ public class BankRecallPlugin extends Plugin
 	{
 		inventorySnapshot = Collections.emptyMap();
 		equipmentSnapshot = Collections.emptyMap();
+		inventoryFloor = null;
+		wornFloor = null;
 		if (configManager.getRSProfileKey() == null)
 		{
 			return;
