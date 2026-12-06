@@ -60,7 +60,7 @@ public class BankRecallOverlay extends Overlay
 		}
 
 		Shape previousClip = graphics.getClip();
-		graphics.clip(viewport.getBounds());
+		graphics.clip(getVisibleBounds(viewport));
 		graphics.setFont(FontManager.getRunescapeSmallFont());
 		for (Widget child : children)
 		{
@@ -77,6 +77,21 @@ public class BankRecallOverlay extends Overlay
 		}
 		graphics.setClip(previousClip);
 		return null;
+	}
+
+	private Rectangle getVisibleBounds(Widget viewport)
+	{
+		Rectangle visible = new Rectangle(viewport.getBounds());
+		Widget footer = client.getWidget(InterfaceID.Bankmain.BOTTOM);
+		if (footer != null && !footer.isHidden())
+		{
+			int footerTop = footer.getBounds().y;
+			if (footerTop > visible.y && footerTop < visible.y + visible.height)
+			{
+				visible.height = footerTop - visible.y;
+			}
+		}
+		return visible;
 	}
 
 	private void drawHighlight(Graphics2D graphics, Rectangle bounds, int quantity)
