@@ -3,6 +3,7 @@ package com.bankrecall;
 import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import net.runelite.client.callback.ClientThread;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.plugins.banktags.BankTagsPlugin;
@@ -18,15 +19,18 @@ class BankRecallView
 	private final TagManager tagManager;
 	private final ItemManager itemManager;
 	private final PluginManager pluginManager;
+	private final ClientThread clientThread;
+	private int session;
 
 	@Inject
 	BankRecallView(BankTagsService bankTagsService, TagManager tagManager, ItemManager itemManager,
-		PluginManager pluginManager)
+		PluginManager pluginManager, ClientThread clientThread)
 	{
 		this.bankTagsService = bankTagsService;
 		this.tagManager = tagManager;
 		this.itemManager = itemManager;
 		this.pluginManager = pluginManager;
+		this.clientThread = clientThread;
 	}
 
 	boolean isAvailable()
@@ -47,6 +51,7 @@ class BankRecallView
 			return;
 		}
 
+		session++;
 		tagManager.registerTag(TAG, itemId -> itemIds.contains(itemManager.canonicalize(itemId)));
 		bankTagsService.openBankTag(TAG, BankTagsService.OPTION_NO_LAYOUT);
 	}
@@ -58,10 +63,21 @@ class BankRecallView
 			return;
 		}
 
-		if (isOpen())
+		boolean owned = isOpen();
+		int closing = session;
+		clientThread.invokeAtTickEnd(() ->
 		{
-			bankTagsService.closeBankTag();
-		}
-		tagManager.unregisterTag(TAG);
+			if (closing != session)
+			{
+				return;
+			}
+
+			String activeTag = bankTagsService.getActiveTag();
+			if (owned && (activeTag == null || TAG.equals(activeTag)))
+			{
+				bankTagsService.closeBankTag();
+			}
+			tagManager.unregisterTag(TAG);
+		});
 	}
 }
