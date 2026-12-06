@@ -24,6 +24,7 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
 	name = "Bank Recall",
@@ -48,6 +49,12 @@ public class BankRecallPlugin extends Plugin
 	private Client client;
 
 	@Inject
+	private OverlayManager overlayManager;
+
+	@Inject
+	private BankRecallOverlay overlay;
+
+	@Inject
 	private ClientThread clientThread;
 
 	@Inject
@@ -68,6 +75,7 @@ public class BankRecallPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
+		overlayManager.add(overlay);
 		clientThread.invoke(() ->
 		{
 			if (client.getGameState() == GameState.LOGGED_IN)
@@ -80,6 +88,7 @@ public class BankRecallPlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
+		overlayManager.remove(overlay);
 		inventorySnapshot = Collections.emptyMap();
 		equipmentSnapshot = Collections.emptyMap();
 	}
@@ -117,6 +126,35 @@ public class BankRecallPlugin extends Plugin
 				equipmentSnapshot = snapshot;
 				saveSnapshot(EQUIPMENT_KEY, snapshot);
 			}
+		}
+	}
+
+	Map<Integer, Integer> getRemaining()
+	{
+		Map<Integer, Integer> inventory = readContainer(InventoryID.INV);
+		Map<Integer, Integer> remaining = new HashMap<>();
+		Map<Integer, Integer> surplus = new HashMap<>();
+		inventorySnapshot.forEach((id, needed) ->
+		{
+			int held = inventory.getOrDefault(id, 0);
+			addPositive(remaining, id, needed - held);
+			addPositive(surplus, id, held - needed);
+		});
+
+		if (config.trackEquipment())
+		{
+			Map<Integer, Integer> worn = readContainer(InventoryID.WORN);
+			equipmentSnapshot.forEach((id, needed) ->
+				addPositive(remaining, id, needed - worn.getOrDefault(id, 0) - surplus.getOrDefault(id, 0)));
+		}
+		return remaining;
+	}
+
+	private static void addPositive(Map<Integer, Integer> quantities, int id, int quantity)
+	{
+		if (quantity > 0)
+		{
+			quantities.merge(id, quantity, Integer::sum);
 		}
 	}
 
