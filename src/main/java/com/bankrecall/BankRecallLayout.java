@@ -28,6 +28,7 @@ class BankRecallLayout
 	private static final int ROW_HEIGHT = 36;
 	private static final int HEADING_HEIGHT = 18;
 	private static final int SECTION_GAP = 6;
+	private static final String TITLE = "Bank Recall";
 	private static final int HEADING_COLOUR = 0xff981f;
 
 	@Inject
@@ -39,6 +40,7 @@ class BankRecallLayout
 	private final List<Integer> equipment = new ArrayList<>();
 	private final List<Integer> inventory = new ArrayList<>();
 	private final Widget[] headings = new Widget[2];
+	private String originalTitle;
 
 	void open(Set<Integer> equipmentIds, Set<Integer> inventoryIds)
 	{
@@ -95,6 +97,7 @@ class BankRecallLayout
 
 		int y = layoutSection(container, 0, "Equipment", equipment, visible, 0);
 		y = layoutSection(container, 1, "Inventory", inventory, visible, y);
+		setTitle();
 		container.setScrollHeight(y);
 		client.runScript(ScriptID.UPDATE_SCROLLBAR, InterfaceID.Bankmain.SCROLLBAR, InterfaceID.Bankmain.ITEMS_CONTAINER,
 			Math.min(container.getScrollY(), Math.max(0, y - container.getHeight())));
@@ -102,6 +105,7 @@ class BankRecallLayout
 
 	void reset()
 	{
+		restoreTitle();
 		equipment.clear();
 		inventory.clear();
 		for (Widget heading : headings)
@@ -111,6 +115,26 @@ class BankRecallLayout
 				heading.setHidden(true);
 			}
 		}
+	}
+
+	private void setTitle()
+	{
+		Widget title = client.getWidget(InterfaceID.Bankmain.TITLE);
+		if (title != null && !TITLE.equals(title.getText()))
+		{
+			originalTitle = title.getText();
+			title.setText(TITLE);
+		}
+	}
+
+	private void restoreTitle()
+	{
+		Widget title = client.getWidget(InterfaceID.Bankmain.TITLE);
+		if (title != null && originalTitle != null && TITLE.equals(title.getText()))
+		{
+			title.setText(originalTitle);
+		}
+		originalTitle = null;
 	}
 
 	private int layoutSection(Widget container, int section, String title, List<Integer> itemIds,

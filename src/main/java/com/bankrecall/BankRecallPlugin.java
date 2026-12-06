@@ -130,7 +130,7 @@ public class BankRecallPlugin extends Plugin
 		loadSnapshots();
 	}
 
-	@Subscribe
+	@Subscribe(priority = -1) // run after the bank value plugin rewrites the title
 	public void onScriptPostFired(ScriptPostFired event)
 	{
 		if (event.getScriptId() != ScriptID.BANKMAIN_FINISHBUILDING)
