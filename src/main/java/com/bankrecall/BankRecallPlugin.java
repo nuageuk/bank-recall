@@ -14,7 +14,9 @@ import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
+import net.runelite.api.ScriptID;
 import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
@@ -55,6 +57,9 @@ public class BankRecallPlugin extends Plugin
 	private BankRecallOverlay overlay;
 
 	@Inject
+	private BankRecallButton button;
+
+	@Inject
 	private ClientThread clientThread;
 
 	@Inject
@@ -71,6 +76,7 @@ public class BankRecallPlugin extends Plugin
 
 	private volatile Map<Integer, Integer> inventorySnapshot = Collections.emptyMap();
 	private volatile Map<Integer, Integer> equipmentSnapshot = Collections.emptyMap();
+	private boolean recallActive;
 
 	@Override
 	protected void startUp()
@@ -89,6 +95,8 @@ public class BankRecallPlugin extends Plugin
 	protected void shutDown()
 	{
 		overlayManager.remove(overlay);
+		clientThread.invoke(button::hide);
+		recallActive = false;
 		inventorySnapshot = Collections.emptyMap();
 		equipmentSnapshot = Collections.emptyMap();
 	}
@@ -96,7 +104,23 @@ public class BankRecallPlugin extends Plugin
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
+		recallActive = false;
 		loadSnapshots();
+	}
+
+	@Subscribe
+	public void onScriptPostFired(ScriptPostFired event)
+	{
+		if (event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING)
+		{
+			button.show(recallActive, this::toggleRecall);
+		}
+	}
+
+	private void toggleRecall()
+	{
+		recallActive = !recallActive;
+		button.show(recallActive, this::toggleRecall);
 	}
 
 	@Subscribe
