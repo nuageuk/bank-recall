@@ -3,7 +3,7 @@ package com.bankrecall;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
-import net.runelite.api.JavaScriptCallback;
+import net.runelite.api.widgets.JavaScriptCallback;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.widgets.Widget;
