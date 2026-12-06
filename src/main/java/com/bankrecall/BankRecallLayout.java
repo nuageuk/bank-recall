@@ -14,6 +14,7 @@ import net.runelite.api.ItemContainer;
 import net.runelite.api.ScriptID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.widgets.ItemQuantityMode;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetTextAlignment;
 import net.runelite.api.widgets.WidgetType;
@@ -40,6 +41,7 @@ class BankRecallLayout
 	private final List<Integer> equipment = new ArrayList<>();
 	private final List<Integer> inventory = new ArrayList<>();
 	private final Widget[] headings = new Widget[2];
+	private final List<Widget> placed = new ArrayList<>();
 	private String originalTitle;
 
 	void open(Set<Integer> equipmentIds, Set<Integer> inventoryIds)
@@ -80,6 +82,7 @@ class BankRecallLayout
 			return;
 		}
 
+		placed.clear();
 		Map<Integer, Widget> visible = new HashMap<>();
 		for (Widget child : children)
 		{
@@ -106,6 +109,11 @@ class BankRecallLayout
 	void reset()
 	{
 		restoreTitle();
+		for (Widget item : placed)
+		{
+			item.setItemQuantityMode(ItemQuantityMode.STACKABLE);
+		}
+		placed.clear();
 		equipment.clear();
 		inventory.clear();
 		for (Widget heading : headings)
@@ -164,8 +172,10 @@ class BankRecallLayout
 			{
 				item.setOriginalX(START_X + (i % ITEMS_PER_ROW) * COLUMN_WIDTH);
 				item.setOriginalY(top + (i / ITEMS_PER_ROW) * ROW_HEIGHT);
+				item.setItemQuantityMode(ItemQuantityMode.NEVER);
 				item.setHidden(false);
 				item.revalidate();
+				placed.add(item);
 			}
 		}
 
