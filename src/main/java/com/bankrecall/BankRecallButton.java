@@ -1,6 +1,7 @@
 package com.bankrecall;
 
 import java.awt.Rectangle;
+import java.util.Arrays;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
@@ -16,6 +17,7 @@ class BankRecallButton
 {
 	private static final int SIZE = 20;
 	private static final int MARGIN = 4;
+	private static final int MAX_SEARCH_DEPTH = 4;
 	private static final int INACTIVE_OPACITY = 150;
 
 	@Inject
@@ -88,7 +90,44 @@ class BankRecallButton
 				}
 			}
 		}
+		Widget close = findClose(client.getWidget(InterfaceID.Bankmain.FRAME), 0);
+		if (close != null)
+		{
+			limit = Math.min(limit, close.getBounds().x - parent.getBounds().x);
+		}
 		return limit;
+	}
+
+	private Widget findClose(Widget widget, int depth)
+	{
+		if (widget == null || depth > MAX_SEARCH_DEPTH)
+		{
+			return null;
+		}
+
+		String[] actions = widget.getActions();
+		if (actions != null && !widget.isHidden() && Arrays.asList(actions).contains("Close"))
+		{
+			return widget;
+		}
+
+		for (Widget[] children : new Widget[][]{widget.getStaticChildren(), widget.getDynamicChildren(), widget.getNestedChildren()})
+		{
+			if (children == null)
+			{
+				continue;
+			}
+
+			for (Widget child : children)
+			{
+				Widget close = findClose(child, depth + 1);
+				if (close != null)
+				{
+					return close;
+				}
+			}
+		}
+		return null;
 	}
 
 	private boolean isAttached(Widget parent)
