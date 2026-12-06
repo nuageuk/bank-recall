@@ -70,6 +70,9 @@ public class BankRecallPlugin extends Plugin
 	private BankRecallView view;
 
 	@Inject
+	private BankRecallLayout layout;
+
+	@Inject
 	private ClientThread clientThread;
 
 	@Inject
@@ -139,6 +142,10 @@ public class BankRecallPlugin extends Plugin
 		{
 			deactivate();
 		}
+		if (recallActive)
+		{
+			layout.apply();
+		}
 		if (view.isAvailable())
 		{
 			button.show(recallActive, this::toggleRecall);
@@ -171,10 +178,13 @@ public class BankRecallPlugin extends Plugin
 		}
 		else
 		{
-			Set<Integer> itemIds = new HashSet<>(getInventoryRemaining().keySet());
-			itemIds.addAll(getEquipmentRemaining().keySet());
+			Set<Integer> equipmentIds = getEquipmentRemaining().keySet();
+			Set<Integer> inventoryIds = getInventoryRemaining().keySet();
+			Set<Integer> itemIds = new HashSet<>(inventoryIds);
+			itemIds.addAll(equipmentIds);
 			if (!itemIds.isEmpty())
 			{
+				layout.open(equipmentIds, inventoryIds);
 				view.open(itemIds);
 				recallActive = true;
 			}
@@ -185,6 +195,7 @@ public class BankRecallPlugin extends Plugin
 	private void deactivate()
 	{
 		recallActive = false;
+		layout.reset();
 		view.close();
 	}
 
