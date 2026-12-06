@@ -1,5 +1,7 @@
 package com.bankrecall;
 
+import com.google.inject.Provides;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 
@@ -10,4 +12,9 @@ import net.runelite.client.plugins.PluginDescriptor;
 )
 public class BankRecallPlugin extends Plugin
 {
+	@Provides
+	BankRecallConfig provideConfig(ConfigManager configManager)
+	{
+		return configManager.getConfig(BankRecallConfig.class);
+	}
 }
