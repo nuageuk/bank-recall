@@ -14,21 +14,24 @@ class BankRecallView
 {
 	private static final String TAG = "bankrecall";
 
-	@com.google.inject.Inject(optional = true)
-	private BankTagsService bankTagsService;
-
-	@com.google.inject.Inject(optional = true)
-	private TagManager tagManager;
-
-	@Inject
-	private ItemManager itemManager;
+	private final BankTagsService bankTagsService;
+	private final TagManager tagManager;
+	private final ItemManager itemManager;
+	private final PluginManager pluginManager;
 
 	@Inject
-	private PluginManager pluginManager;
+	BankRecallView(BankTagsService bankTagsService, TagManager tagManager, ItemManager itemManager,
+		PluginManager pluginManager)
+	{
+		this.bankTagsService = bankTagsService;
+		this.tagManager = tagManager;
+		this.itemManager = itemManager;
+		this.pluginManager = pluginManager;
+	}
 
 	boolean isAvailable()
 	{
-		return bankTagsService != null && tagManager != null && pluginManager.getPlugins().stream()
+		return pluginManager.getPlugins().stream()
 			.anyMatch(plugin -> plugin instanceof BankTagsPlugin && pluginManager.isPluginEnabled(plugin));
 	}
 

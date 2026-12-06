@@ -2,6 +2,7 @@ package com.bankrecall;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import com.google.inject.Binder;
 import com.google.inject.Provides;
 import java.lang.reflect.Type;
 import java.util.Collections;
@@ -86,6 +87,12 @@ public class BankRecallPlugin extends Plugin
 	private volatile Map<Integer, Integer> inventorySnapshot = Collections.emptyMap();
 	private volatile Map<Integer, Integer> equipmentSnapshot = Collections.emptyMap();
 	private boolean recallActive;
+
+	@Override
+	public void configure(Binder binder)
+	{
+		binder.bind(BankRecallView.class);
+	}
 
 	@Override
 	protected void startUp()
