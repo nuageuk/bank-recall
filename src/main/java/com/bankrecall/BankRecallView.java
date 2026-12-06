@@ -4,6 +4,8 @@ import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.plugins.PluginManager;
+import net.runelite.client.plugins.banktags.BankTagsPlugin;
 import net.runelite.client.plugins.banktags.BankTagsService;
 import net.runelite.client.plugins.banktags.TagManager;
 
@@ -21,9 +23,13 @@ class BankRecallView
 	@Inject
 	private ItemManager itemManager;
 
+	@Inject
+	private PluginManager pluginManager;
+
 	boolean isAvailable()
 	{
-		return bankTagsService != null && tagManager != null;
+		return bankTagsService != null && tagManager != null && pluginManager.getPlugins().stream()
+			.anyMatch(plugin -> plugin instanceof BankTagsPlugin && pluginManager.isPluginEnabled(plugin));
 	}
 
 	boolean isOpen()

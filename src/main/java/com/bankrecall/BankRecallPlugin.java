@@ -28,9 +28,12 @@ import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.banktags.BankTagsPlugin;
 import net.runelite.client.ui.overlay.OverlayManager;
 
+@PluginDependency(BankTagsPlugin.class)
 @PluginDescriptor(
 	name = "Bank Recall",
 	description = "Highlights the bank items needed to recover your last deposits",
