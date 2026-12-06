@@ -185,8 +185,15 @@ public class BankRecallPlugin extends Plugin
 			if (!itemIds.isEmpty())
 			{
 				layout.open(equipmentIds, inventoryIds);
-				view.open(itemIds);
 				recallActive = true;
+				view.open(itemIds);
+				clientThread.invokeAtTickEnd(() ->
+				{
+					if (recallActive && view.isOpen())
+					{
+						layout.apply();
+					}
+				});
 			}
 		}
 		button.show(recallActive, this::toggleRecall);
