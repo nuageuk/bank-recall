@@ -90,6 +90,7 @@ public class BankRecallPlugin extends Plugin
 	private volatile Map<Integer, Integer> inventorySnapshot = Collections.emptyMap();
 	private volatile Map<Integer, Integer> equipmentSnapshot = Collections.emptyMap();
 	private boolean recallActive;
+	private boolean layoutQueued;
 
 	@Override
 	public void configure(Binder binder)
@@ -144,7 +145,7 @@ public class BankRecallPlugin extends Plugin
 		}
 		if (recallActive)
 		{
-			layout.apply();
+			queueLayout();
 		}
 		if (view.isAvailable())
 		{
@@ -187,16 +188,28 @@ public class BankRecallPlugin extends Plugin
 				layout.open(equipmentIds, inventoryIds);
 				recallActive = true;
 				view.open(itemIds);
-				clientThread.invokeAtTickEnd(() ->
-				{
-					if (recallActive && view.isOpen())
-					{
-						layout.apply();
-					}
-				});
+				queueLayout();
 			}
 		}
 		button.show(recallActive, this::toggleRecall);
+	}
+
+	private void queueLayout()
+	{
+		if (layoutQueued)
+		{
+			return;
+		}
+
+		layoutQueued = true;
+		clientThread.invokeAtTickEnd(() ->
+		{
+			layoutQueued = false;
+			if (recallActive && view.isOpen())
+			{
+				layout.apply();
+			}
+		});
 	}
 
 	private void deactivate()
