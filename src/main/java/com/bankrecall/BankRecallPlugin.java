@@ -6,6 +6,7 @@ import com.google.inject.Provides;
 import java.lang.reflect.Type;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
@@ -15,8 +16,10 @@ import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
 import net.runelite.api.ScriptID;
+import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.ScriptPostFired;
+import net.runelite.api.events.WidgetClosed;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
@@ -60,6 +63,9 @@ public class BankRecallPlugin extends Plugin
 	private BankRecallButton button;
 
 	@Inject
+	private BankRecallView view;
+
+	@Inject
 	private ClientThread clientThread;
 
 	@Inject
@@ -95,8 +101,11 @@ public class BankRecallPlugin extends Plugin
 	protected void shutDown()
 	{
 		overlayManager.remove(overlay);
-		clientThread.invoke(button::hide);
-		recallActive = false;
+		clientThread.invoke(() ->
+		{
+			deactivate();
+			button.hide();
+		});
 		inventorySnapshot = Collections.emptyMap();
 		equipmentSnapshot = Collections.emptyMap();
 	}
@@ -104,23 +113,69 @@ public class BankRecallPlugin extends Plugin
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
-		recallActive = false;
+		deactivate();
 		loadSnapshots();
 	}
 
 	@Subscribe
 	public void onScriptPostFired(ScriptPostFired event)
 	{
-		if (event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING)
+		if (event.getScriptId() != ScriptID.BANKMAIN_FINISHBUILDING)
+		{
+			return;
+		}
+
+		if (recallActive && !view.isOpen())
+		{
+			deactivate();
+		}
+		if (view.isAvailable())
 		{
 			button.show(recallActive, this::toggleRecall);
 		}
 	}
 
+	@Subscribe(priority = 1)
+	public void onWidgetClosed(WidgetClosed event)
+	{
+		if (event.getGroupId() == InterfaceID.BANKMAIN && event.isUnload())
+		{
+			deactivate();
+		}
+	}
+
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged event)
+	{
+		if (event.getGameState() == GameState.LOGIN_SCREEN)
+		{
+			deactivate();
+		}
+	}
+
 	private void toggleRecall()
 	{
-		recallActive = !recallActive;
+		if (recallActive)
+		{
+			deactivate();
+		}
+		else
+		{
+			Set<Integer> itemIds = new HashSet<>(getInventoryRemaining().keySet());
+			itemIds.addAll(getEquipmentRemaining().keySet());
+			if (!itemIds.isEmpty())
+			{
+				view.open(itemIds);
+				recallActive = true;
+			}
+		}
 		button.show(recallActive, this::toggleRecall);
+	}
+
+	private void deactivate()
+	{
+		recallActive = false;
+		view.close();
 	}
 
 	@Subscribe
