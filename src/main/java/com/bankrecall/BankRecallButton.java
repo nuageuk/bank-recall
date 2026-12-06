@@ -1,5 +1,6 @@
 package com.bankrecall;
 
+import java.awt.Rectangle;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
@@ -7,6 +8,7 @@ import net.runelite.api.widgets.JavaScriptCallback;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.WidgetPositionMode;
 import net.runelite.api.widgets.WidgetType;
 
 @Singleton
@@ -14,7 +16,6 @@ class BankRecallButton
 {
 	private static final int SIZE = 20;
 	private static final int MARGIN = 4;
-	private static final int NARROW_TITLE_WIDTH = 150;
 	private static final int INACTIVE_OPACITY = 150;
 
 	@Inject
@@ -41,10 +42,8 @@ class BankRecallButton
 			button.setOnOpListener((JavaScriptCallback) event -> onClick.run());
 		}
 
-		int x = title.getWidth() < NARROW_TITLE_WIDTH
-			? title.getRelativeX() - SIZE - MARGIN
-			: title.getRelativeX() + MARGIN;
-		button.setOriginalX(x);
+		button.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
+		button.setOriginalX(parent.getWidth() - getRightLimit(title, parent) + MARGIN);
 		button.setOriginalY(title.getRelativeY() + (title.getHeight() - SIZE) / 2);
 		button.setOpacity(active ? 0 : INACTIVE_OPACITY);
 		button.setAction(0, active ? "Hide Recall" : "Show Recall");
@@ -60,6 +59,36 @@ class BankRecallButton
 			button.revalidate();
 			button = null;
 		}
+	}
+
+	private int getRightLimit(Widget title, Widget parent)
+	{
+		Rectangle titleBounds = title.getBounds();
+		int limit = title.getRelativeX() + title.getWidth();
+		for (Widget[] siblings : new Widget[][]{parent.getStaticChildren(), parent.getDynamicChildren()})
+		{
+			if (siblings == null)
+			{
+				continue;
+			}
+
+			for (Widget sibling : siblings)
+			{
+				if (sibling == null || sibling == button || sibling.isHidden() || sibling.getWidth() <= 0)
+				{
+					continue;
+				}
+
+				Rectangle bounds = sibling.getBounds();
+				if (bounds.x >= titleBounds.x + titleBounds.width / 2
+					&& bounds.y < titleBounds.y + titleBounds.height
+					&& bounds.y + bounds.height > titleBounds.y)
+				{
+					limit = Math.min(limit, sibling.getRelativeX());
+				}
+			}
+		}
+		return limit;
 	}
 
 	private boolean isAttached(Widget parent)
