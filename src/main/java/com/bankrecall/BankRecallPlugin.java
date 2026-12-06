@@ -1,19 +1,25 @@
 package com.bankrecall;
 
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 import com.google.inject.Provides;
+import java.lang.reflect.Type;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.Client;
+import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
@@ -26,6 +32,11 @@ import net.runelite.client.plugins.PluginDescriptor;
 )
 public class BankRecallPlugin extends Plugin
 {
+	private static final String INVENTORY_KEY = "inventorySnapshot";
+	private static final String EQUIPMENT_KEY = "equipmentSnapshot";
+	private static final Type SNAPSHOT_TYPE = new TypeToken<Map<Integer, Integer>>()
+	{
+	}.getType();
 	private static final Set<Integer> DEPOSIT_INVENTORY_WIDGETS = Set.of(
 		InterfaceID.Bankmain.DEPOSITINV,
 		InterfaceID.BankDepositbox.DEPOSIT_INV);
@@ -37,6 +48,15 @@ public class BankRecallPlugin extends Plugin
 	private Client client;
 
 	@Inject
+	private ClientThread clientThread;
+
+	@Inject
+	private ConfigManager configManager;
+
+	@Inject
+	private Gson gson;
+
+	@Inject
 	private ItemManager itemManager;
 
 	@Inject
@@ -44,6 +64,31 @@ public class BankRecallPlugin extends Plugin
 
 	private volatile Map<Integer, Integer> inventorySnapshot = Collections.emptyMap();
 	private volatile Map<Integer, Integer> equipmentSnapshot = Collections.emptyMap();
+
+	@Override
+	protected void startUp()
+	{
+		clientThread.invoke(() ->
+		{
+			if (client.getGameState() == GameState.LOGGED_IN)
+			{
+				loadSnapshots();
+			}
+		});
+	}
+
+	@Override
+	protected void shutDown()
+	{
+		inventorySnapshot = Collections.emptyMap();
+		equipmentSnapshot = Collections.emptyMap();
+	}
+
+	@Subscribe
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
+	{
+		loadSnapshots();
+	}
 
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
@@ -61,6 +106,7 @@ public class BankRecallPlugin extends Plugin
 			if (!snapshot.isEmpty())
 			{
 				inventorySnapshot = snapshot;
+				saveSnapshot(INVENTORY_KEY, snapshot);
 			}
 		}
 		else if (config.trackEquipment() && DEPOSIT_WORN_WIDGETS.contains(widgetId))
@@ -69,7 +115,48 @@ public class BankRecallPlugin extends Plugin
 			if (!snapshot.isEmpty())
 			{
 				equipmentSnapshot = snapshot;
+				saveSnapshot(EQUIPMENT_KEY, snapshot);
 			}
+		}
+	}
+
+	private void loadSnapshots()
+	{
+		inventorySnapshot = Collections.emptyMap();
+		equipmentSnapshot = Collections.emptyMap();
+		if (configManager.getRSProfileKey() == null)
+		{
+			return;
+		}
+
+		inventorySnapshot = loadSnapshot(INVENTORY_KEY);
+		equipmentSnapshot = loadSnapshot(EQUIPMENT_KEY);
+	}
+
+	private Map<Integer, Integer> loadSnapshot(String key)
+	{
+		String json = configManager.getRSProfileConfiguration(BankRecallConfig.GROUP, key);
+		if (json == null)
+		{
+			return Collections.emptyMap();
+		}
+
+		try
+		{
+			Map<Integer, Integer> snapshot = gson.fromJson(json, SNAPSHOT_TYPE);
+			return snapshot == null ? Collections.emptyMap() : snapshot;
+		}
+		catch (RuntimeException e)
+		{
+			return Collections.emptyMap();
+		}
+	}
+
+	private void saveSnapshot(String key, Map<Integer, Integer> snapshot)
+	{
+		if (configManager.getRSProfileKey() != null)
+		{
+			configManager.setRSProfileConfiguration(BankRecallConfig.GROUP, key, gson.toJson(snapshot, SNAPSHOT_TYPE));
 		}
 	}
 
