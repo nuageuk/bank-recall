@@ -105,7 +105,7 @@ class BankRecallButton
 		if (root != null)
 		{
 			// With the close button known, wider widgets that span it are not neighbours.
-			findControls(root, title.getBounds(), parentX, close != null ? limit : Integer.MAX_VALUE, controls, 0);
+			findControls(root, title, parentX, close != null ? limit : Integer.MAX_VALUE, controls, 0);
 		}
 
 		// Sit immediately left of the close button. A tight gap first takes less highlight padding, then less spacing,
@@ -192,7 +192,10 @@ class BankRecallButton
 	}
 
 	// Collects the left and right edges, relative to the parent, of header controls right of the title's middle.
-	private void findControls(Widget widget, Rectangle header, int parentX, int ceiling, List<int[]> controls, int depth)
+	// A widget created this frame has no canvas position until the client lays it out, so siblings of the title are
+	// measured from their relative layout, which is valid immediately and shares the title's coordinate space.
+	// Other widgets are measured from their canvas bounds, and skipped while those are not yet valid.
+	private void findControls(Widget widget, Widget title, int parentX, int ceiling, List<int[]> controls, int depth)
 	{
 		for (Widget child : getChildren(widget, true))
 		{
@@ -201,20 +204,40 @@ class BankRecallButton
 				continue;
 			}
 
-			Rectangle bounds = child.getBounds();
+			boolean sibling = child.getParentId() == title.getParentId();
+			Rectangle header;
+			Rectangle bounds;
+			int offset;
+			if (sibling)
+			{
+				header = new Rectangle(title.getRelativeX(), title.getRelativeY(), title.getWidth(), title.getHeight());
+				bounds = new Rectangle(child.getRelativeX(), child.getRelativeY(), child.getWidth(), child.getHeight());
+				offset = 0;
+			}
+			else
+			{
+				header = title.getBounds();
+				bounds = child.getBounds();
+				offset = parentX;
+				if (bounds.x < 0 || bounds.y < 0)
+				{
+					continue;
+				}
+			}
+
 			if (bounds.y >= header.y + header.height || bounds.y + bounds.height <= header.y)
 			{
 				continue;
 			}
 
-			if (bounds.width > 0 && bounds.x >= header.x + header.width / 2 && bounds.x + bounds.width - parentX <= ceiling
+			if (bounds.width > 0 && bounds.x >= header.x + header.width / 2 && bounds.x + bounds.width - offset <= ceiling
 				&& isControl(child))
 			{
-				controls.add(new int[]{bounds.x - parentX, bounds.x + bounds.width - parentX});
+				controls.add(new int[]{bounds.x - offset, bounds.x + bounds.width - offset});
 			}
 			if (depth < MAX_SEARCH_DEPTH)
 			{
-				findControls(child, header, parentX, ceiling, controls, depth + 1);
+				findControls(child, title, parentX, ceiling, controls, depth + 1);
 			}
 		}
 	}
