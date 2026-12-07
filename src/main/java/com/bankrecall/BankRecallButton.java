@@ -112,13 +112,15 @@ class BankRecallButton
 
 	private void style(boolean active, boolean available)
 	{
+		boolean clearable = options.contains(RecallOption.CLEAR);
 		highlight.setHidden(!active);
 		button.setOpacity(active || available ? 0 : INACTIVE_OPACITY);
 		button.clearActions();
-		button.setHasListener(active || available);
-		if (active || available)
+		button.setHasListener(active || available || clearable);
+		if (active || available || clearable)
 		{
-			button.setAction(0, active ? "Hide Recall" : "Show Recall");
+			// With nothing to show, the primary action must be a no-op so that Clear Recall is never the left-click.
+			button.setAction(0, active ? "Hide Recall" : available ? "Show Recall" : "Nothing to recall");
 			for (RecallOption option : options)
 			{
 				button.setAction(option.ordinal() + 1, option.getLabel());
