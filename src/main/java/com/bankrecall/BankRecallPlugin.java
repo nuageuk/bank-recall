@@ -157,7 +157,7 @@ public class BankRecallPlugin extends Plugin
 			return;
 		}
 
-		if (recallActive && !view.isOpen())
+		if (recallActive && (!view.isOpen() || view.isRecentItemsActive()))
 		{
 			deactivate();
 		}
@@ -195,11 +195,29 @@ public class BankRecallPlugin extends Plugin
 				refreshButton();
 			});
 		}
+		else if (BankRecallView.isRecentItemsPlugin(event.getPlugin()))
+		{
+			clientThread.invoke(this::yieldToRecentItems);
+		}
+	}
+
+	// Recently Banked Items lays the bank out itself, so Recall exits (keeping its history) while that view is active.
+	private void yieldToRecentItems()
+	{
+		if (recallActive && view.isRecentItemsActive())
+		{
+			deactivate();
+		}
+		refreshButton();
 	}
 
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
+		if (BankRecallView.isRecentItemsChange(event.getGroup(), event.getKey()))
+		{
+			clientThread.invoke(this::yieldToRecentItems);
+		}
 		if (BankRecallConfig.GROUP.equals(event.getGroup()) && "trackEquipment".equals(event.getKey()))
 		{
 			clientThread.invoke(() ->
@@ -273,6 +291,11 @@ public class BankRecallPlugin extends Plugin
 
 	private void showRecall()
 	{
+		if (view.isRecentItemsActive())
+		{
+			return;
+		}
+
 		recallActive = true;
 		Set<Integer> equipmentIds = getDisplayedEquipment().keySet();
 		Set<Integer> inventoryIds = getDisplayedInventory().keySet();
@@ -310,8 +333,9 @@ public class BankRecallPlugin extends Plugin
 
 		if (view.isAvailable())
 		{
-			boolean equipment = isBanked(getEquipmentRemaining().keySet());
-			boolean inventory = isBanked(getInventoryRemaining().keySet());
+			boolean recent = view.isRecentItemsActive();
+			boolean equipment = !recent && isBanked(getEquipmentRemaining().keySet());
+			boolean inventory = !recent && isBanked(getInventoryRemaining().keySet());
 			button.show(recallActive, equipment || inventory, getOptions(equipment, inventory), this::toggleRecall,
 				this::selectOption);
 		}

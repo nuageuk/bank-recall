@@ -29,6 +29,7 @@ import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -45,7 +46,7 @@ import net.runelite.api.widgets.WidgetType;
 class BankRecallButton
 {
 	private static final int SIZE = 20;
-	private static final int MARGIN = 4;
+	private static final int GAP = 1;
 	private static final int MAX_SEARCH_DEPTH = 4;
 	private static final int INACTIVE_OPACITY = 150;
 	private static final int HIGHLIGHT_COLOUR = 0xff981f;
@@ -97,7 +98,8 @@ class BankRecallButton
 
 	private void position(Widget title, Widget parent)
 	{
-		int x = parent.getWidth() - getRightLimit(title, parent) + MARGIN;
+		// The gold background is always reserved, active or not, so the button never moves when it is toggled.
+		int x = parent.getWidth() - getRightLimit(title, parent) + GAP + HIGHLIGHT_END;
 		int y = title.getRelativeY() + (title.getHeight() - SIZE) / 2;
 		highlight.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
 		highlight.setOriginalX(x - HIGHLIGHT_END);
@@ -162,29 +164,47 @@ class BankRecallButton
 	private int getRightLimit(Widget title, Widget parent)
 	{
 		Widget close = findClose(client.getWidget(InterfaceID.Bankmain.FRAME), 0);
-		if (close != null)
-		{
-			return close.getBounds().x - parent.getBounds().x;
-		}
+		int limit = close != null ? close.getBounds().x - parent.getBounds().x : title.getRelativeX() + title.getWidth();
+		Widget root = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
+		// With the close button known, wider widgets that span it are not neighbours.
+		int ceiling = close != null ? limit : Integer.MAX_VALUE;
+		return root == null ? limit
+			: findNearestControl(root, title.getBounds(), parent.getBounds().x, ceiling, limit, 0);
+	}
 
-		Rectangle titleBounds = title.getBounds();
-		int limit = title.getRelativeX() + title.getWidth();
-		for (Widget sibling : getChildren(parent, false))
+	// Finds the left edge, relative to the parent, of the nearest header control to the right of the title's middle.
+	private int findNearestControl(Widget widget, Rectangle header, int parentX, int ceiling, int limit, int depth)
+	{
+		for (Widget child : getChildren(widget, true))
 		{
-			if (sibling == button || sibling == highlight || sibling.isHidden() || sibling.getWidth() <= 0)
+			if (child == button || child == highlight || child.isHidden())
 			{
 				continue;
 			}
 
-			Rectangle bounds = sibling.getBounds();
-			if (bounds.x >= titleBounds.x + titleBounds.width / 2
-				&& bounds.y < titleBounds.y + titleBounds.height
-				&& bounds.y + bounds.height > titleBounds.y)
+			Rectangle bounds = child.getBounds();
+			if (bounds.y >= header.y + header.height || bounds.y + bounds.height <= header.y)
 			{
-				limit = Math.min(limit, sibling.getRelativeX());
+				continue;
+			}
+
+			if (bounds.width > 0 && bounds.x >= header.x + header.width / 2 && bounds.x + bounds.width - parentX <= ceiling
+				&& isControl(child))
+			{
+				limit = Math.min(limit, bounds.x - parentX);
+			}
+			if (depth < MAX_SEARCH_DEPTH)
+			{
+				limit = findNearestControl(child, header, parentX, ceiling, limit, depth + 1);
 			}
 		}
 		return limit;
+	}
+
+	private static boolean isControl(Widget widget)
+	{
+		String[] actions = widget.getActions();
+		return widget.hasListener() || actions != null && Arrays.stream(actions).anyMatch(Objects::nonNull);
 	}
 
 	private Widget findClose(Widget widget, int depth)
