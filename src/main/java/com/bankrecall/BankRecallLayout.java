@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.Value;
 import net.runelite.api.Client;
 import net.runelite.api.FontID;
 import net.runelite.api.Item;
@@ -43,6 +44,7 @@ class BankRecallLayout
 	private final List<Integer> inventory = new ArrayList<>();
 	private final Widget[] headings = new Widget[3];
 	private final List<Widget> placed = new ArrayList<>();
+	private final List<ModifiedItem> modified = new ArrayList<>();
 	private String originalTitle;
 
 	void open(Set<Integer> equipmentIds, Set<Integer> inventoryIds)
@@ -84,6 +86,7 @@ class BankRecallLayout
 		}
 
 		placed.clear();
+		modified.removeIf(item -> item.getWidget().getItemQuantityMode() != ItemQuantityMode.NEVER);
 		Map<Integer, Widget> visible = new HashMap<>();
 		for (Widget child : children)
 		{
@@ -111,10 +114,7 @@ class BankRecallLayout
 	void reset()
 	{
 		restoreTitle();
-		for (Widget item : placed)
-		{
-			item.setItemQuantityMode(ItemQuantityMode.STACKABLE);
-		}
+		restoreQuantityModes();
 		placed.clear();
 		equipment.clear();
 		inventory.clear();
@@ -125,6 +125,29 @@ class BankRecallLayout
 				heading.setHidden(true);
 			}
 		}
+	}
+
+	private void restoreQuantityModes()
+	{
+		Widget container = client.getWidget(InterfaceID.Bankmain.ITEMS);
+		for (ModifiedItem item : modified)
+		{
+			Widget widget = item.getWidget();
+			if (container != null && container.getChild(widget.getIndex()) == widget
+				&& widget.getItemId() == item.getItemId() && widget.getItemQuantityMode() == ItemQuantityMode.NEVER)
+			{
+				widget.setItemQuantityMode(item.getQuantityMode());
+			}
+		}
+		modified.clear();
+	}
+
+	@Value
+	private static class ModifiedItem
+	{
+		Widget widget;
+		int itemId;
+		int quantityMode;
 	}
 
 	private void setTitle()
@@ -173,7 +196,11 @@ class BankRecallLayout
 			{
 				item.setOriginalX(START_X + (i % ITEMS_PER_ROW) * COLUMN_WIDTH);
 				item.setOriginalY(top + (i / ITEMS_PER_ROW) * ROW_HEIGHT);
-				item.setItemQuantityMode(ItemQuantityMode.NEVER);
+				if (item.getItemQuantityMode() != ItemQuantityMode.NEVER)
+				{
+					modified.add(new ModifiedItem(item, item.getItemId(), item.getItemQuantityMode()));
+					item.setItemQuantityMode(ItemQuantityMode.NEVER);
+				}
 				item.setHidden(false);
 				item.revalidate();
 				placed.add(item);
