@@ -65,8 +65,8 @@ import net.runelite.client.ui.overlay.OverlayManager;
 @PluginDependency(BankTagsPlugin.class)
 @PluginDescriptor(
 	name = "Bank Recall",
-	description = "Highlights the bank items needed to withdraw your last inventory and equipment deposits again",
-	tags = {"bank", "inventory", "equipment", "deposit", "withdraw", "recall", "highlight", "gear"}
+	description = "Accidentally deposited your inventory or equipment? Filter your bank to easily withdraw your items again.",
+	tags = {"bank", "recall", "deposit", "withdraw", "inventory", "equipment", "undo", "gear", "filter", "highlight"}
 )
 public class BankRecallPlugin extends Plugin
 {
