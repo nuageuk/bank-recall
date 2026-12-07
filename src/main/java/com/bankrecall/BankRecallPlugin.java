@@ -81,6 +81,7 @@ public class BankRecallPlugin extends Plugin
 	private volatile Map<Integer, Integer> equipmentSnapshot = Collections.emptyMap();
 	private volatile Map<Integer, Integer> inventoryFloor;
 	private volatile Map<Integer, Integer> wornFloor;
+	private boolean running;
 	private boolean recallActive;
 	private RecallOption mode = RecallOption.ALL;
 	private boolean layoutQueued;
@@ -97,12 +98,14 @@ public class BankRecallPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
+		running = true;
 		overlayManager.add(overlay);
 	}
 
 	@Override
 	protected void shutDown()
 	{
+		running = false;
 		overlayManager.remove(overlay);
 		clientThread.invoke(() ->
 		{
@@ -253,6 +256,11 @@ public class BankRecallPlugin extends Plugin
 
 	private void updateButton()
 	{
+		if (!running)
+		{
+			return;
+		}
+
 		if (view.isAvailable())
 		{
 			boolean equipment = isBanked(getEquipmentRemaining().keySet());
