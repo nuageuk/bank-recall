@@ -47,7 +47,9 @@ Left-click the Recall button to show or hide the Recall view. Right-click it for
 - **Recall Inventory**: only inventory items
 - **Clear Recall**: forget everything currently remembered
 
-The Recall All, Equipment and Inventory options are only listed while there is something left to withdraw. The menu is only available while Recall is open or has something to withdraw.
+The Recall All, Equipment and Inventory options are only listed while there is something left to withdraw.
+
+When something has been remembered but nothing is left to withdraw, the button stays dimmed. Left-clicking it does nothing (the menu reads **Nothing to recall**), and right-clicking it offers **Clear Recall**. With no history at all the button is disabled.
 
 ## Settings
 
