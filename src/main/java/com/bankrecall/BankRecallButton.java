@@ -46,7 +46,6 @@ import net.runelite.api.widgets.WidgetType;
 class BankRecallButton
 {
 	private static final int SIZE = 20;
-	private static final int GAP = 1;
 	private static final int MAX_SEARCH_DEPTH = 4;
 	private static final int INACTIVE_OPACITY = 150;
 	private static final int HIGHLIGHT_COLOUR = 0xff981f;
@@ -108,17 +107,16 @@ class BankRecallButton
 			findControls(root, title, parentX, close != null ? limit : Integer.MAX_VALUE, controls, 0);
 		}
 
-		// Sit immediately left of the close button. A tight gap first takes less highlight padding, then less spacing,
-		// and the button only moves left of a neighbouring control when the gap cannot hold the icon itself.
-		int padding = HIGHLIGHT_START + HIGHLIGHT_END;
-		int gap = GAP;
+		// The icon sits flush against the close button, so it stays put however much room the header has. It only moves
+		// left of a neighbouring control when the gap cannot hold the icon itself. The highlight takes whatever room is
+		// left of the icon, up to its usual padding, and never extends right, where the next control begins.
+		int padding = HIGHLIGHT_START;
 		for (int[] control = nearest(controls, limit); control != null; control = nearest(controls, limit))
 		{
 			int slack = limit - control[1] - SIZE;
 			if (slack >= 0)
 			{
-				padding = Math.min(padding, Math.max(0, slack - 2 * GAP));
-				gap = Math.min(GAP, slack - padding);
+				padding = Math.min(padding, slack);
 				break;
 			}
 			limit = control[0];
@@ -126,13 +124,11 @@ class BankRecallButton
 		}
 
 		// The highlight is sized the same whether or not it is shown, so the button never moves when toggled.
-		int start = Math.min(HIGHLIGHT_START, padding / 2);
-		int end = Math.min(HIGHLIGHT_END, padding - start);
-		int x = parent.getWidth() - limit + gap + end;
+		int x = parent.getWidth() - limit;
 		int y = title.getRelativeY() + (title.getHeight() - SIZE) / 2;
 		highlight.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
-		highlight.setOriginalWidth(SIZE + start + end);
-		highlight.setOriginalX(x - end);
+		highlight.setOriginalWidth(SIZE + padding);
+		highlight.setOriginalX(x);
 		highlight.setOriginalY(y - HIGHLIGHT_START);
 		highlight.revalidate();
 
