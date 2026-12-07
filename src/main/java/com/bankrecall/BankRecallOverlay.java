@@ -102,7 +102,7 @@ public class BankRecallOverlay extends Overlay
 		graphics.setFont(FontManager.getRunescapeSmallFont());
 		metrics = graphics.getFontMetrics();
 		style = config.highlightStyle();
-		inventoryColour = config.highlightColour();
+		inventoryColour = config.inventoryHighlightColour();
 		equipmentColour = config.equipmentHighlightColour();
 		for (Widget child : children)
 		{

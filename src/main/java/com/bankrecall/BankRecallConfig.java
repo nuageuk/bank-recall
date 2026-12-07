@@ -38,12 +38,12 @@ public interface BankRecallConfig extends Config
 
 	@Alpha
 	@ConfigItem(
-		keyName = "highlightColour",
+		keyName = "inventoryHighlightColour",
 		name = "Inventory colour",
 		description = "Colour used to highlight items to withdraw into your inventory",
 		position = 0
 	)
-	default Color highlightColour()
+	default Color inventoryHighlightColour()
 	{
 		return new Color(0, 200, 190, 100);
 	}
