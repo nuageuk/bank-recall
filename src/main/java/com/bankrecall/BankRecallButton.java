@@ -19,13 +19,17 @@ class BankRecallButton
 	private static final int MARGIN = 4;
 	private static final int MAX_SEARCH_DEPTH = 4;
 	private static final int INACTIVE_OPACITY = 150;
+	private static final int HIGHLIGHT_COLOUR = 0xff981f;
+	private static final int HIGHLIGHT_OPACITY = 140;
+	private static final int HIGHLIGHT_BORDER = 2;
 
 	@Inject
 	private Client client;
 
 	private Widget button;
+	private Widget highlight;
 
-	void show(boolean active, Runnable onClick)
+	void show(boolean active, boolean available, Runnable onClick)
 	{
 		Widget title = client.getWidget(InterfaceID.Bankmain.TITLE);
 		if (title == null || title.getParent() == null)
@@ -34,8 +38,14 @@ class BankRecallButton
 		}
 
 		Widget parent = title.getParent();
-		if (!isAttached(parent))
+		if (!isAttached(parent, button) || !isAttached(parent, highlight))
 		{
+			highlight = parent.createChild(-1, WidgetType.RECTANGLE);
+			highlight.setFilled(true);
+			highlight.setTextColor(HIGHLIGHT_COLOUR);
+			highlight.setOpacity(HIGHLIGHT_OPACITY);
+			highlight.setOriginalWidth(SIZE + 2 * HIGHLIGHT_BORDER);
+			highlight.setOriginalHeight(SIZE + 2 * HIGHLIGHT_BORDER);
 			button = parent.createChild(-1, WidgetType.GRAPHIC);
 			button.setSpriteId(SpriteID.Bankbuttons.RAID_SEND_TO_INVENTORY);
 			button.setOriginalWidth(SIZE);
@@ -44,11 +54,23 @@ class BankRecallButton
 			button.setOnOpListener((JavaScriptCallback) event -> onClick.run());
 		}
 
+		int x = parent.getWidth() - getRightLimit(title, parent) + MARGIN;
+		int y = title.getRelativeY() + (title.getHeight() - SIZE) / 2;
+		highlight.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
+		highlight.setOriginalX(x - HIGHLIGHT_BORDER);
+		highlight.setOriginalY(y - HIGHLIGHT_BORDER);
+		highlight.setHidden(!active);
+		highlight.revalidate();
+
 		button.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
-		button.setOriginalX(parent.getWidth() - getRightLimit(title, parent) + MARGIN);
-		button.setOriginalY(title.getRelativeY() + (title.getHeight() - SIZE) / 2);
-		button.setOpacity(active ? 0 : INACTIVE_OPACITY);
-		button.setAction(0, active ? "Hide Recall" : "Show Recall");
+		button.setOriginalX(x);
+		button.setOriginalY(y);
+		button.setOpacity(active || available ? 0 : INACTIVE_OPACITY);
+		button.clearActions();
+		if (active || available)
+		{
+			button.setAction(0, active ? "Hide Recall" : "Show Recall");
+		}
 		button.setHidden(false);
 		button.revalidate();
 	}
@@ -57,8 +79,11 @@ class BankRecallButton
 	{
 		if (button != null)
 		{
+			highlight.setHidden(true);
+			highlight.revalidate();
 			button.setHidden(true);
 			button.revalidate();
+			highlight = null;
 			button = null;
 		}
 	}
@@ -130,17 +155,17 @@ class BankRecallButton
 		return null;
 	}
 
-	private boolean isAttached(Widget parent)
+	private boolean isAttached(Widget parent, Widget widget)
 	{
 		Widget[] children = parent.getDynamicChildren();
-		if (button == null || children == null)
+		if (widget == null || children == null)
 		{
 			return false;
 		}
 
 		for (Widget child : children)
 		{
-			if (child == button)
+			if (child == widget)
 			{
 				return true;
 			}

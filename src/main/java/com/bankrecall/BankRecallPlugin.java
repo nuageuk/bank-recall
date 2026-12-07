@@ -128,10 +128,7 @@ public class BankRecallPlugin extends Plugin
 		{
 			queueLayout();
 		}
-		if (view.isAvailable())
-		{
-			button.show(recallActive, this::toggleRecall);
-		}
+		updateButton();
 	}
 
 	@Subscribe(priority = 1)
@@ -173,7 +170,16 @@ public class BankRecallPlugin extends Plugin
 				queueLayout();
 			}
 		}
-		button.show(recallActive, this::toggleRecall);
+		updateButton();
+	}
+
+	private void updateButton()
+	{
+		if (view.isAvailable())
+		{
+			button.show(recallActive, !getInventoryRemaining().isEmpty() || !getEquipmentRemaining().isEmpty(),
+				this::toggleRecall);
+		}
 	}
 
 	private void queueLayout()
@@ -241,6 +247,7 @@ public class BankRecallPlugin extends Plugin
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
+		updateButton();
 		if (event.getContainerId() == InventoryID.INV)
 		{
 			inventoryFloor = lower(inventoryFloor, readContainer(InventoryID.INV));
