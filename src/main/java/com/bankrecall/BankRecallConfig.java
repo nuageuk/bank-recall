@@ -54,6 +54,6 @@ public interface BankRecallConfig extends Config
 	)
 	default HighlightStyle highlightStyle()
 	{
-		return HighlightStyle.BOX;
+		return HighlightStyle.OUTLINE;
 	}
 }
