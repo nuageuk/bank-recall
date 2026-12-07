@@ -417,9 +417,13 @@ public class BankRecallPlugin extends Plugin
 		{
 			depositCheckQueued = false;
 			if (tracker.resolveDeposits(readContainer(InventoryID.INV), readContainer(InventoryID.WORN),
-				config.trackEquipment(), client.getTickCount()) && recallActive)
+				config.trackEquipment(), client.getTickCount()))
 			{
-				queueRefresh();
+				updateButton();
+				if (recallActive)
+				{
+					queueRefresh();
+				}
 			}
 		});
 	}
