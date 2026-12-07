@@ -14,8 +14,8 @@ Deposit with the bank's **Deposit inventory** and **Deposit worn items** buttons
 
 - Inventory and equipment use separate colours. The colours in the screenshots are examples and can be changed in the settings.
 - Any item you need more than one of shows a quantity label, whether or not it stacks.
-- Items drop off as you withdraw them. Equipment counts as recovered once it is back in your inventory; you do not need to wear it.
-- Click the Recall button next to the bank title to show or hide the Recall view.
+- Highlights clear as you withdraw items. Equipment counts as recovered once it is back in your inventory; you do not need to wear it. An open Recall view keeps its item list until you hide and show it again.
+- Click the Recall button in the bank's title bar, beside the close button, to show or hide the Recall view.
 
 Only the bank-wide deposit buttons (and their deposit box equivalents) are tracked. Depositing individual items by hand is not.
 
