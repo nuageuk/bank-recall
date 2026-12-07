@@ -80,6 +80,8 @@ public class BankRecallPlugin extends Plugin
 	private volatile Map<Integer, Integer> wornFloor;
 	private boolean recallActive;
 	private boolean layoutQueued;
+	private boolean refreshQueued;
+	private int pendingDepositContainer = -1;
 
 	@Override
 	public void configure(Binder binder)
@@ -156,22 +158,42 @@ public class BankRecallPlugin extends Plugin
 		{
 			deactivate();
 		}
-		else
+		else if (isBanked(getWithdrawableIds()))
 		{
-			Set<Integer> itemIds = getWithdrawableIds();
-			Set<Integer> equipmentIds = new HashSet<>(getEquipmentRemaining().keySet());
-			equipmentIds.retainAll(itemIds);
-			Set<Integer> inventoryIds = new HashSet<>(getInventoryRemaining().keySet());
-			inventoryIds.retainAll(itemIds);
-			if (isBanked(itemIds))
-			{
-				layout.open(equipmentIds, inventoryIds);
-				recallActive = true;
-				view.open(itemIds);
-				queueLayout();
-			}
+			showRecall();
 		}
 		updateButton();
+	}
+
+	private void showRecall()
+	{
+		Set<Integer> itemIds = getWithdrawableIds();
+		Set<Integer> equipmentIds = new HashSet<>(getEquipmentRemaining().keySet());
+		equipmentIds.retainAll(itemIds);
+		Set<Integer> inventoryIds = new HashSet<>(getInventoryRemaining().keySet());
+		inventoryIds.retainAll(itemIds);
+		layout.open(equipmentIds, inventoryIds);
+		recallActive = true;
+		view.open(itemIds);
+		queueLayout();
+	}
+
+	private void queueRefresh()
+	{
+		if (refreshQueued)
+		{
+			return;
+		}
+
+		refreshQueued = true;
+		clientThread.invokeAtTickEnd(() ->
+		{
+			refreshQueued = false;
+			if (recallActive && view.isOpen())
+			{
+				showRecall();
+			}
+		});
 	}
 
 	private void updateButton()
@@ -229,6 +251,7 @@ public class BankRecallPlugin extends Plugin
 	private void deactivate()
 	{
 		recallActive = false;
+		pendingDepositContainer = -1;
 		layout.reset();
 		view.close();
 	}
@@ -255,6 +278,7 @@ public class BankRecallPlugin extends Plugin
 				}
 				wornFloor = readContainer(InventoryID.WORN);
 				inventorySnapshot = snapshot;
+				pendingDepositContainer = recallActive ? InventoryID.INV : -1;
 			}
 		}
 		else if (config.trackEquipment() && DEPOSIT_WORN_WIDGETS.contains(widgetId))
@@ -266,6 +290,7 @@ public class BankRecallPlugin extends Plugin
 				inventorySnapshot = reconcile(inventorySnapshot, inventory, snapshot, equipmentSnapshot, wornFloor);
 				inventoryFloor = inventory;
 				equipmentSnapshot = snapshot;
+				pendingDepositContainer = recallActive ? InventoryID.WORN : -1;
 			}
 		}
 	}
@@ -274,6 +299,11 @@ public class BankRecallPlugin extends Plugin
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
 		updateButton();
+		if (recallActive && event.getContainerId() == pendingDepositContainer)
+		{
+			pendingDepositContainer = -1;
+			queueRefresh();
+		}
 		if (event.getContainerId() == InventoryID.INV)
 		{
 			inventoryFloor = lower(inventoryFloor, readContainer(InventoryID.INV));
