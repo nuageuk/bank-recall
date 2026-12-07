@@ -63,7 +63,7 @@ class BankRecallButton
 	private Runnable onToggle;
 	private Consumer<RecallOption> onOption;
 
-	void show(boolean active, boolean available, List<RecallOption> options, Runnable onToggle,
+	void show(boolean active, boolean available, String idleAction, List<RecallOption> options, Runnable onToggle,
 		Consumer<RecallOption> onOption)
 	{
 		Widget title = client.getWidget(InterfaceID.Bankmain.TITLE);
@@ -82,7 +82,6 @@ class BankRecallButton
 			highlight.setFilled(true);
 			highlight.setTextColor(HIGHLIGHT_COLOUR);
 			highlight.setOpacity(HIGHLIGHT_OPACITY);
-			highlight.setOriginalWidth(SIZE + HIGHLIGHT_START + HIGHLIGHT_END);
 			highlight.setOriginalHeight(SIZE + HIGHLIGHT_START + HIGHLIGHT_END);
 			button = parent.createChild(-1, WidgetType.GRAPHIC);
 			button.setSpriteId(SpriteID.Bankbuttons.RAID_SEND_TO_INVENTORY);
@@ -93,16 +92,45 @@ class BankRecallButton
 		}
 
 		position(title, parent);
-		style(active, available);
+		style(active, available, idleAction);
 	}
 
 	private void position(Widget title, Widget parent)
 	{
-		// The gold background is always reserved, active or not, so the button never moves when it is toggled.
-		int x = parent.getWidth() - getRightLimit(title, parent) + GAP + HIGHLIGHT_END;
+		int parentX = parent.getBounds().x;
+		Widget close = findClose(client.getWidget(InterfaceID.Bankmain.FRAME), 0);
+		int limit = close != null ? close.getBounds().x - parentX : title.getRelativeX() + title.getWidth();
+		List<int[]> controls = new ArrayList<>();
+		Widget root = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
+		if (root != null)
+		{
+			// With the close button known, wider widgets that span it are not neighbours.
+			findControls(root, title.getBounds(), parentX, close != null ? limit : Integer.MAX_VALUE, controls, 0);
+		}
+
+		// Sit immediately left of the close button. A tight gap takes less highlight padding, and the button only
+		// moves left of a neighbouring control when the gap cannot hold the icon itself.
+		int padding = HIGHLIGHT_START + HIGHLIGHT_END;
+		for (int[] control = nearest(controls, limit); control != null; control = nearest(controls, limit))
+		{
+			int room = limit - control[1] - 2 * GAP - SIZE;
+			if (room >= 0)
+			{
+				padding = Math.min(padding, room);
+				break;
+			}
+			limit = control[0];
+			controls.remove(control);
+		}
+
+		// The highlight is sized the same whether or not it is shown, so the button never moves when toggled.
+		int start = Math.min(HIGHLIGHT_START, padding / 2);
+		int end = Math.min(HIGHLIGHT_END, padding - start);
+		int x = parent.getWidth() - limit + GAP + end;
 		int y = title.getRelativeY() + (title.getHeight() - SIZE) / 2;
 		highlight.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
-		highlight.setOriginalX(x - HIGHLIGHT_END);
+		highlight.setOriginalWidth(SIZE + start + end);
+		highlight.setOriginalX(x - end);
 		highlight.setOriginalY(y - HIGHLIGHT_START);
 		highlight.revalidate();
 
@@ -112,7 +140,7 @@ class BankRecallButton
 		button.revalidate();
 	}
 
-	private void style(boolean active, boolean available)
+	private void style(boolean active, boolean available, String idleAction)
 	{
 		boolean clearable = options.contains(RecallOption.CLEAR);
 		highlight.setHidden(!active);
@@ -122,7 +150,7 @@ class BankRecallButton
 		if (active || available || clearable)
 		{
 			// With nothing to show, the primary action must be a no-op so that Clear Recall is never the left-click.
-			button.setAction(0, active ? "Hide Recall" : available ? "Show Recall" : "Nothing to recall");
+			button.setAction(0, active ? "Hide Recall" : available ? "Show Recall" : idleAction);
 			for (RecallOption option : options)
 			{
 				button.setAction(option.ordinal() + 1, option.getLabel());
@@ -161,19 +189,8 @@ class BankRecallButton
 		}
 	}
 
-	private int getRightLimit(Widget title, Widget parent)
-	{
-		Widget close = findClose(client.getWidget(InterfaceID.Bankmain.FRAME), 0);
-		int limit = close != null ? close.getBounds().x - parent.getBounds().x : title.getRelativeX() + title.getWidth();
-		Widget root = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
-		// With the close button known, wider widgets that span it are not neighbours.
-		int ceiling = close != null ? limit : Integer.MAX_VALUE;
-		return root == null ? limit
-			: findNearestControl(root, title.getBounds(), parent.getBounds().x, ceiling, limit, 0);
-	}
-
-	// Finds the left edge, relative to the parent, of the nearest header control to the right of the title's middle.
-	private int findNearestControl(Widget widget, Rectangle header, int parentX, int ceiling, int limit, int depth)
+	// Collects the left and right edges, relative to the parent, of header controls right of the title's middle.
+	private void findControls(Widget widget, Rectangle header, int parentX, int ceiling, List<int[]> controls, int depth)
 	{
 		for (Widget child : getChildren(widget, true))
 		{
@@ -191,14 +208,26 @@ class BankRecallButton
 			if (bounds.width > 0 && bounds.x >= header.x + header.width / 2 && bounds.x + bounds.width - parentX <= ceiling
 				&& isControl(child))
 			{
-				limit = Math.min(limit, bounds.x - parentX);
+				controls.add(new int[]{bounds.x - parentX, bounds.x + bounds.width - parentX});
 			}
 			if (depth < MAX_SEARCH_DEPTH)
 			{
-				limit = findNearestControl(child, header, parentX, ceiling, limit, depth + 1);
+				findControls(child, header, parentX, ceiling, controls, depth + 1);
 			}
 		}
-		return limit;
+	}
+
+	private static int[] nearest(List<int[]> controls, int limit)
+	{
+		int[] nearest = null;
+		for (int[] control : controls)
+		{
+			if (control[0] < limit && (nearest == null || control[1] > nearest[1]))
+			{
+				nearest = control;
+			}
+		}
+		return nearest;
 	}
 
 	private static boolean isControl(Widget widget)

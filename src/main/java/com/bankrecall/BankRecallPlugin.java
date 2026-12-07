@@ -336,8 +336,8 @@ public class BankRecallPlugin extends Plugin
 			boolean recent = view.isRecentItemsActive();
 			boolean equipment = !recent && isBanked(getEquipmentRemaining().keySet());
 			boolean inventory = !recent && isBanked(getInventoryRemaining().keySet());
-			button.show(recallActive, equipment || inventory, getOptions(equipment, inventory), this::toggleRecall,
-				this::selectOption);
+			button.show(recallActive, equipment || inventory, recent ? "Close Recent Items first" : "Nothing to recall",
+				getOptions(equipment, inventory), this::toggleRecall, this::selectOption);
 		}
 		else
 		{
