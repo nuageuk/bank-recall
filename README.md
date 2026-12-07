@@ -75,7 +75,7 @@ Bank Recall confirms a deposit from your own inventory and worn items, not from 
 Because the bank itself is not checked, there are limits:
 
 - Items that leave your inventory or equipment for another reason within about three game ticks of the click, such as dropping or eating, can be recorded as deposited.
-- If the game takes longer than about three game ticks to update your inventory or equipment after the click, that deposit is not recorded.
+- A deposit whose items have not left within about three game ticks of the click is dropped, even if nothing else changes. If the game is slower than that to update your inventory or equipment, the deposit is not recorded.
 
 ## Session-only history
 
@@ -92,6 +92,7 @@ Without Bank Tags there is no Recall button or view, but highlights in the norma
 - Tracking is passive. Bank Recall only reads your inventory, equipment and bank; it never clicks, withdraws or equips anything for you.
 - Placeholders are ignored, so an item only counts as available when it is actually in your bank.
 - Highlights are drawn on the standard bank item grid only.
+- Bank Recall displays the quantities still required but does not change the bank's own withdrawal options. Withdraw-All and Withdraw-All-but-one act on the actual bank stack, not the recalled quantity. Use Withdraw-X to take the exact quantity when you need it.
 
 ## Installation
 

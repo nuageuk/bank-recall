@@ -213,6 +213,7 @@ class RecallTracker
 
 	void clearEquipment()
 	{
+		pending.removeIf(deposit -> deposit.equipment);
 		equipmentSnapshot = Collections.emptyMap();
 		inventoryFloor = null;
 	}
