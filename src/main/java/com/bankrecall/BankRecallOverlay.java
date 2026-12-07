@@ -75,7 +75,7 @@ public class BankRecallOverlay extends Overlay
 			int equipmentQuantity = equipment.getOrDefault(itemId, 0);
 			if (inventoryQuantity > 0 || equipmentQuantity > 0)
 			{
-				drawHighlight(graphics, child.getBounds(), inventoryQuantity, equipmentQuantity);
+				drawHighlight(graphics, child, inventoryQuantity, equipmentQuantity);
 			}
 		}
 		graphics.setClip(previousClip);
@@ -97,18 +97,19 @@ public class BankRecallOverlay extends Overlay
 		return visible;
 	}
 
-	private void drawHighlight(Graphics2D graphics, Rectangle bounds, int inventoryQuantity, int equipmentQuantity)
+	private void drawHighlight(Graphics2D graphics, Widget item, int inventoryQuantity, int equipmentQuantity)
 	{
+		Rectangle bounds = item.getBounds();
 		if (inventoryQuantity > 0 && equipmentQuantity > 0)
 		{
 			int half = bounds.width / 2;
-			drawBox(graphics, new Rectangle(bounds.x, bounds.y, half, bounds.height), config.highlightColour());
-			drawBox(graphics, new Rectangle(bounds.x + half, bounds.y, bounds.width - half, bounds.height),
+			drawPart(graphics, item, new Rectangle(bounds.x, bounds.y, half, bounds.height), config.highlightColour());
+			drawPart(graphics, item, new Rectangle(bounds.x + half, bounds.y, bounds.width - half, bounds.height),
 				config.equipmentHighlightColour());
 		}
 		else
 		{
-			drawBox(graphics, bounds, inventoryQuantity > 0 ? config.highlightColour() : config.equipmentHighlightColour());
+			drawPart(graphics, item, bounds, inventoryQuantity > 0 ? config.highlightColour() : config.equipmentHighlightColour());
 		}
 
 		int quantity = inventoryQuantity + equipmentQuantity;
@@ -122,6 +123,23 @@ public class BankRecallOverlay extends Overlay
 			graphics.drawString(text, x + 1, y + 1);
 			graphics.setColor(Color.WHITE);
 			graphics.drawString(text, x, y);
+		}
+	}
+
+	private void drawPart(Graphics2D graphics, Widget item, Rectangle area, Color colour)
+	{
+		if (config.highlightStyle() == HighlightStyle.OUTLINE)
+		{
+			Shape previousClip = graphics.getClip();
+			graphics.clip(area);
+			Rectangle bounds = item.getBounds();
+			graphics.drawImage(itemManager.getItemOutline(item.getItemId(), item.getItemQuantity(),
+				new Color(colour.getRGB())), bounds.x, bounds.y, null);
+			graphics.setClip(previousClip);
+		}
+		else
+		{
+			drawBox(graphics, area, colour);
 		}
 	}
 

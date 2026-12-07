@@ -45,4 +45,15 @@ public interface BankRecallConfig extends Config
 	{
 		return true;
 	}
+
+	@ConfigItem(
+		keyName = "highlightStyle",
+		name = "Highlight style",
+		description = "Highlight whole item slots or only the item outline",
+		position = 3
+	)
+	default HighlightStyle highlightStyle()
+	{
+		return HighlightStyle.BOX;
+	}
 }
