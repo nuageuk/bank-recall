@@ -23,6 +23,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.events.PluginChanged;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
@@ -143,6 +144,22 @@ public class BankRecallPlugin extends Plugin
 	}
 
 	@Subscribe
+	public void onPluginChanged(PluginChanged event)
+	{
+		if (event.getPlugin() instanceof BankTagsPlugin)
+		{
+			clientThread.invoke(() ->
+			{
+				if (!event.isLoaded())
+				{
+					deactivate();
+				}
+				updateButton();
+			});
+		}
+	}
+
+	@Subscribe
 	public void onGameStateChanged(GameStateChanged event)
 	{
 		if (event.getGameState() == GameState.LOGIN_SCREEN)
@@ -201,6 +218,10 @@ public class BankRecallPlugin extends Plugin
 		if (view.isAvailable())
 		{
 			button.show(recallActive, isBanked(getWithdrawableIds()), this::toggleRecall);
+		}
+		else
+		{
+			button.hide();
 		}
 	}
 

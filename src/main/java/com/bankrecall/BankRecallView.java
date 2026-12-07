@@ -58,11 +58,6 @@ class BankRecallView
 
 	void close()
 	{
-		if (!isAvailable())
-		{
-			return;
-		}
-
 		boolean owned = isOpen();
 		int closing = session;
 		clientThread.invokeAtTickEnd(() ->
@@ -73,7 +68,7 @@ class BankRecallView
 			}
 
 			String activeTag = bankTagsService.getActiveTag();
-			if (owned && (activeTag == null || TAG.equals(activeTag)))
+			if (owned && isAvailable() && (activeTag == null || TAG.equals(activeTag)))
 			{
 				bankTagsService.closeBankTag();
 			}
