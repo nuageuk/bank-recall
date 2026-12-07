@@ -110,6 +110,7 @@ class RecallTracker
 	/**
 	 * Records each pending deposit, in click order, from the quantities that actually left its container.
 	 * A deposit whose items have not left yet stays pending, and later ones wait behind it, until it times out.
+	 * The timeout of a queued deposit starts once it reaches the front.
 	 *
 	 * @return whether a snapshot was replaced
 	 */
@@ -117,12 +118,18 @@ class RecallTracker
 		int tick)
 	{
 		boolean recorded = false;
+		boolean advanced = false;
 		while (!pending.isEmpty())
 		{
 			Deposit deposit = pending.peek();
+			if (advanced)
+			{
+				deposit.tick = Math.max(deposit.tick, tick);
+			}
 			if (tick - deposit.tick > DEPOSIT_TIMEOUT_TICKS || deposit.equipment && !trackEquipment)
 			{
 				pending.remove();
+				advanced = true;
 				continue;
 			}
 
@@ -142,6 +149,7 @@ class RecallTracker
 				depositInventory(deposited, deposit.worn, trackEquipment);
 			}
 			recorded = true;
+			advanced = true;
 		}
 
 		inventoryChanged(inventory);
@@ -269,7 +277,7 @@ class RecallTracker
 		private final boolean equipment;
 		private final Map<Integer, Integer> inventory;
 		private final Map<Integer, Integer> worn;
-		private final int tick;
+		private int tick;
 
 		private Deposit(boolean equipment, Map<Integer, Integer> inventory, Map<Integer, Integer> worn, int tick)
 		{
