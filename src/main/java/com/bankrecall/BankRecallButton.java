@@ -21,7 +21,8 @@ class BankRecallButton
 	private static final int INACTIVE_OPACITY = 150;
 	private static final int HIGHLIGHT_COLOUR = 0xff981f;
 	private static final int HIGHLIGHT_OPACITY = 140;
-	private static final int HIGHLIGHT_BORDER = 2;
+	private static final int HIGHLIGHT_START = 2;
+	private static final int HIGHLIGHT_END = 3;
 
 	@Inject
 	private Client client;
@@ -44,8 +45,8 @@ class BankRecallButton
 			highlight.setFilled(true);
 			highlight.setTextColor(HIGHLIGHT_COLOUR);
 			highlight.setOpacity(HIGHLIGHT_OPACITY);
-			highlight.setOriginalWidth(SIZE + 2 * HIGHLIGHT_BORDER);
-			highlight.setOriginalHeight(SIZE + 2 * HIGHLIGHT_BORDER);
+			highlight.setOriginalWidth(SIZE + HIGHLIGHT_START + HIGHLIGHT_END);
+			highlight.setOriginalHeight(SIZE + HIGHLIGHT_START + HIGHLIGHT_END);
 			button = parent.createChild(-1, WidgetType.GRAPHIC);
 			button.setSpriteId(SpriteID.Bankbuttons.RAID_SEND_TO_INVENTORY);
 			button.setOriginalWidth(SIZE);
@@ -63,8 +64,8 @@ class BankRecallButton
 		int x = parent.getWidth() - getRightLimit(title, parent) + MARGIN;
 		int y = title.getRelativeY() + (title.getHeight() - SIZE) / 2;
 		highlight.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
-		highlight.setOriginalX(x - HIGHLIGHT_BORDER);
-		highlight.setOriginalY(y - HIGHLIGHT_BORDER);
+		highlight.setOriginalX(x - HIGHLIGHT_END);
+		highlight.setOriginalY(y - HIGHLIGHT_START);
 		highlight.revalidate();
 
 		button.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
