@@ -119,6 +119,12 @@ class RecallTracker
 		return remaining;
 	}
 
+	void clearEquipment()
+	{
+		equipmentSnapshot = Collections.emptyMap();
+		inventoryFloor = null;
+	}
+
 	void clear()
 	{
 		inventorySnapshot = Collections.emptyMap();

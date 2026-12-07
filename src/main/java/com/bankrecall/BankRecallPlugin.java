@@ -200,6 +200,10 @@ public class BankRecallPlugin extends Plugin
 		{
 			clientThread.invoke(() ->
 			{
+				if (!config.trackEquipment())
+				{
+					tracker.clearEquipment();
+				}
 				if (recallActive && view.isOpen())
 				{
 					showRecall();
