@@ -256,7 +256,7 @@ public class BankRecallPlugin extends Plugin
 
 	private void updateButton()
 	{
-		if (!running)
+		if (!running || client.getWidget(InterfaceID.Bankmain.TITLE) == null)
 		{
 			return;
 		}
@@ -391,19 +391,23 @@ public class BankRecallPlugin extends Plugin
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
-		updateButton();
-		if (recallActive && event.getContainerId() == pendingDepositContainer)
+		int containerId = event.getContainerId();
+		if (containerId == InventoryID.INV || containerId == InventoryID.WORN || containerId == InventoryID.BANK)
+		{
+			updateButton();
+		}
+		if (recallActive && containerId == pendingDepositContainer)
 		{
 			pendingDepositContainer = -1;
 			queueRefresh();
 		}
-		if (event.getContainerId() == InventoryID.INV)
+		if (containerId == InventoryID.INV)
 		{
-			inventoryFloor = lower(inventoryFloor, readContainer(InventoryID.INV));
+			inventoryFloor = lower(inventoryFloor, containerId);
 		}
-		else if (event.getContainerId() == InventoryID.WORN)
+		else if (containerId == InventoryID.WORN)
 		{
-			wornFloor = lower(wornFloor, readContainer(InventoryID.WORN));
+			wornFloor = lower(wornFloor, containerId);
 		}
 	}
 
@@ -428,13 +432,14 @@ public class BankRecallPlugin extends Plugin
 		return result;
 	}
 
-	private static Map<Integer, Integer> lower(Map<Integer, Integer> floor, Map<Integer, Integer> current)
+	private Map<Integer, Integer> lower(Map<Integer, Integer> floor, int containerId)
 	{
 		if (floor == null)
 		{
 			return null;
 		}
 
+		Map<Integer, Integer> current = readContainer(containerId);
 		Map<Integer, Integer> lowered = new HashMap<>();
 		floor.forEach((id, quantity) -> lowered.put(id, Math.min(quantity, current.getOrDefault(id, 0))));
 		return lowered;
