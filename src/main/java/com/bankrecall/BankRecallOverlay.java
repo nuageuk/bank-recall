@@ -65,8 +65,8 @@ public class BankRecallOverlay extends Overlay
 			return null;
 		}
 
-		Map<Integer, Integer> inventory = plugin.getInventoryRemaining();
-		Map<Integer, Integer> equipment = plugin.getEquipmentRemaining();
+		Map<Integer, Integer> inventory = plugin.getDisplayedInventory();
+		Map<Integer, Integer> equipment = plugin.getDisplayedEquipment();
 		if (inventory.isEmpty() && equipment.isEmpty())
 		{
 			return null;

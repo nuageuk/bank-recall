@@ -4,9 +4,11 @@ import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
+import net.runelite.api.ScriptEvent;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.widgets.JavaScriptCallback;
@@ -31,8 +33,12 @@ class BankRecallButton
 
 	private Widget button;
 	private Widget highlight;
+	private List<RecallOption> options = List.of();
+	private Runnable onToggle;
+	private Consumer<RecallOption> onOption;
 
-	void show(boolean active, boolean available, Runnable onClick)
+	void show(boolean active, boolean available, List<RecallOption> options, Runnable onToggle,
+		Consumer<RecallOption> onOption)
 	{
 		Widget title = client.getWidget(InterfaceID.Bankmain.TITLE);
 		if (title == null || title.getParent() == null)
@@ -40,6 +46,9 @@ class BankRecallButton
 			return;
 		}
 
+		this.options = options;
+		this.onToggle = onToggle;
+		this.onOption = onOption;
 		Widget parent = title.getParent();
 		if (!isAttached(parent, button) || !isAttached(parent, highlight))
 		{
@@ -54,7 +63,7 @@ class BankRecallButton
 			button.setOriginalWidth(SIZE);
 			button.setOriginalHeight(SIZE);
 			button.setHasListener(true);
-			button.setOnOpListener((JavaScriptCallback) event -> onClick.run());
+			button.setOnOpListener((JavaScriptCallback) this::onOp);
 		}
 
 		position(title, parent);
@@ -85,8 +94,25 @@ class BankRecallButton
 		if (active || available)
 		{
 			button.setAction(0, active ? "Hide Recall" : "Show Recall");
+			for (int i = 0; i < options.size(); i++)
+			{
+				button.setAction(i + 1, options.get(i).getLabel());
+			}
 		}
 		button.setHidden(false);
+	}
+
+	private void onOp(ScriptEvent event)
+	{
+		int index = event.getOp() - 1;
+		if (index == 0)
+		{
+			onToggle.run();
+		}
+		else if (index <= options.size())
+		{
+			onOption.accept(options.get(index - 1));
+		}
 	}
 
 	void hide()

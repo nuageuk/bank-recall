@@ -2,9 +2,11 @@ package com.bankrecall;
 
 import com.google.inject.Binder;
 import com.google.inject.Provides;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
@@ -80,6 +82,7 @@ public class BankRecallPlugin extends Plugin
 	private volatile Map<Integer, Integer> inventoryFloor;
 	private volatile Map<Integer, Integer> wornFloor;
 	private boolean recallActive;
+	private RecallOption mode = RecallOption.ALL;
 	private boolean layoutQueued;
 	private boolean refreshQueued;
 	private boolean buttonRefreshQueued;
@@ -187,6 +190,21 @@ public class BankRecallPlugin extends Plugin
 		updateButton();
 	}
 
+	private void selectOption(RecallOption option)
+	{
+		if (option == RecallOption.CLEAR)
+		{
+			deactivate();
+			clearState();
+		}
+		else
+		{
+			mode = option;
+			showRecall();
+		}
+		updateButton();
+	}
+
 	private void refreshButton()
 	{
 		updateButton();
@@ -205,12 +223,12 @@ public class BankRecallPlugin extends Plugin
 
 	private void showRecall()
 	{
-		Set<Integer> equipmentIds = getEquipmentRemaining().keySet();
-		Set<Integer> inventoryIds = getInventoryRemaining().keySet();
+		recallActive = true;
+		Set<Integer> equipmentIds = getDisplayedEquipment().keySet();
+		Set<Integer> inventoryIds = getDisplayedInventory().keySet();
 		Set<Integer> itemIds = new HashSet<>(inventoryIds);
 		itemIds.addAll(equipmentIds);
 		layout.open(equipmentIds, inventoryIds);
-		recallActive = true;
 		view.open(itemIds);
 		queueLayout();
 	}
@@ -237,12 +255,37 @@ public class BankRecallPlugin extends Plugin
 	{
 		if (view.isAvailable())
 		{
-			button.show(recallActive, isBanked(getWithdrawableIds()), this::toggleRecall);
+			boolean equipment = isBanked(getEquipmentRemaining().keySet());
+			boolean inventory = isBanked(getInventoryRemaining().keySet());
+			button.show(recallActive, equipment || inventory, getOptions(equipment, inventory), this::toggleRecall,
+				this::selectOption);
 		}
 		else
 		{
 			button.hide();
 		}
+	}
+
+	private List<RecallOption> getOptions(boolean equipment, boolean inventory)
+	{
+		List<RecallOption> options = new ArrayList<>();
+		if (equipment && inventory)
+		{
+			options.add(RecallOption.ALL);
+		}
+		if (equipment)
+		{
+			options.add(RecallOption.EQUIPMENT);
+		}
+		if (inventory)
+		{
+			options.add(RecallOption.INVENTORY);
+		}
+		if (!inventorySnapshot.isEmpty() || !equipmentSnapshot.isEmpty())
+		{
+			options.add(RecallOption.CLEAR);
+		}
+		return options;
 	}
 
 	private Set<Integer> getWithdrawableIds()
@@ -284,7 +327,7 @@ public class BankRecallPlugin extends Plugin
 			layoutQueued = false;
 			if (recallActive && view.isOpen())
 			{
-				layout.apply(!getWithdrawableIds().isEmpty());
+				layout.apply(!getDisplayedInventory().isEmpty() || !getDisplayedEquipment().isEmpty());
 			}
 		});
 	}
@@ -292,6 +335,7 @@ public class BankRecallPlugin extends Plugin
 	private void deactivate()
 	{
 		recallActive = false;
+		mode = RecallOption.ALL;
 		pendingDepositContainer = -1;
 		layout.reset();
 		view.close();
@@ -391,6 +435,16 @@ public class BankRecallPlugin extends Plugin
 	boolean isRecallActive()
 	{
 		return recallActive;
+	}
+
+	Map<Integer, Integer> getDisplayedInventory()
+	{
+		return recallActive && mode == RecallOption.EQUIPMENT ? Collections.emptyMap() : getInventoryRemaining();
+	}
+
+	Map<Integer, Integer> getDisplayedEquipment()
+	{
+		return recallActive && mode == RecallOption.INVENTORY ? Collections.emptyMap() : getEquipmentRemaining();
 	}
 
 	Map<Integer, Integer> getInventoryRemaining()
