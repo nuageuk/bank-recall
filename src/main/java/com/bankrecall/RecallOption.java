@@ -28,6 +28,7 @@ package com.bankrecall;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
+// The declaration order fixes each option's menu slot; append new options rather than reordering
 @Getter
 @RequiredArgsConstructor
 enum RecallOption

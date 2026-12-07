@@ -119,9 +119,9 @@ class BankRecallButton
 		if (active || available)
 		{
 			button.setAction(0, active ? "Hide Recall" : "Show Recall");
-			for (int i = 0; i < options.size(); i++)
+			for (RecallOption option : options)
 			{
-				button.setAction(i + 1, options.get(i).getLabel());
+				button.setAction(option.ordinal() + 1, option.getLabel());
 			}
 		}
 		button.setHidden(false);
@@ -134,9 +134,13 @@ class BankRecallButton
 		{
 			onToggle.run();
 		}
-		else if (index <= options.size())
+		else if (index <= RecallOption.values().length)
 		{
-			onOption.accept(options.get(index - 1));
+			RecallOption option = RecallOption.values()[index - 1];
+			if (options.contains(option))
+			{
+				onOption.accept(option);
+			}
 		}
 	}
 
