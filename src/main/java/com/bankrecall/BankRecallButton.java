@@ -54,17 +54,28 @@ class BankRecallButton
 			button.setOnOpListener((JavaScriptCallback) event -> onClick.run());
 		}
 
+		position(title, parent);
+		style(active, available);
+	}
+
+	private void position(Widget title, Widget parent)
+	{
 		int x = parent.getWidth() - getRightLimit(title, parent) + MARGIN;
 		int y = title.getRelativeY() + (title.getHeight() - SIZE) / 2;
 		highlight.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
 		highlight.setOriginalX(x - HIGHLIGHT_BORDER);
 		highlight.setOriginalY(y - HIGHLIGHT_BORDER);
-		highlight.setHidden(!active);
 		highlight.revalidate();
 
 		button.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
 		button.setOriginalX(x);
 		button.setOriginalY(y);
+		button.revalidate();
+	}
+
+	private void style(boolean active, boolean available)
+	{
+		highlight.setHidden(!active);
 		button.setOpacity(active || available ? 0 : INACTIVE_OPACITY);
 		button.clearActions();
 		if (active || available)
@@ -72,7 +83,6 @@ class BankRecallButton
 			button.setAction(0, active ? "Hide Recall" : "Show Recall");
 		}
 		button.setHidden(false);
-		button.revalidate();
 	}
 
 	void hide()
@@ -90,6 +100,12 @@ class BankRecallButton
 
 	private int getRightLimit(Widget title, Widget parent)
 	{
+		Widget close = findClose(client.getWidget(InterfaceID.Bankmain.FRAME), 0);
+		if (close != null)
+		{
+			return close.getBounds().x - parent.getBounds().x;
+		}
+
 		Rectangle titleBounds = title.getBounds();
 		int limit = title.getRelativeX() + title.getWidth();
 		for (Widget[] siblings : new Widget[][]{parent.getStaticChildren(), parent.getDynamicChildren()})
@@ -101,7 +117,8 @@ class BankRecallButton
 
 			for (Widget sibling : siblings)
 			{
-				if (sibling == null || sibling == button || sibling.isHidden() || sibling.getWidth() <= 0)
+				if (sibling == null || sibling == button || sibling == highlight || sibling.isHidden()
+					|| sibling.getWidth() <= 0)
 				{
 					continue;
 				}
@@ -114,11 +131,6 @@ class BankRecallButton
 					limit = Math.min(limit, sibling.getRelativeX());
 				}
 			}
-		}
-		Widget close = findClose(client.getWidget(InterfaceID.Bankmain.FRAME), 0);
-		if (close != null)
-		{
-			limit = Math.min(limit, close.getBounds().x - parent.getBounds().x);
 		}
 		return limit;
 	}
