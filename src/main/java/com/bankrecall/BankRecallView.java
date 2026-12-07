@@ -38,7 +38,7 @@ import net.runelite.client.plugins.banktags.TagManager;
 @Singleton
 class BankRecallView
 {
-	private static final String TAG = "bankrecall";
+	private static final String TAG = "bank-recall-temporary";
 
 	private final BankTagsService bankTagsService;
 	private final TagManager tagManager;
