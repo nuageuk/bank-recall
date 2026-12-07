@@ -127,6 +127,10 @@ public class BankRecallPlugin extends Plugin
 		{
 			deactivate();
 		}
+		else if (!recallActive && view.isOrphaned())
+		{
+			view.close();
+		}
 		if (recallActive)
 		{
 			queueLayout();

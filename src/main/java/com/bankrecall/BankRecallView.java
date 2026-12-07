@@ -21,6 +21,7 @@ class BankRecallView
 	private final PluginManager pluginManager;
 	private final ClientThread clientThread;
 	private int session;
+	private boolean closePending;
 
 	@Inject
 	BankRecallView(BankTagsService bankTagsService, TagManager tagManager, ItemManager itemManager,
@@ -44,6 +45,11 @@ class BankRecallView
 		return isAvailable() && TAG.equals(bankTagsService.getActiveTag());
 	}
 
+	boolean isOrphaned()
+	{
+		return !closePending && isOpen();
+	}
+
 	void open(Set<Integer> itemIds)
 	{
 		if (!isAvailable())
@@ -52,6 +58,7 @@ class BankRecallView
 		}
 
 		session++;
+		closePending = false;
 		tagManager.registerTag(TAG, itemId -> itemIds.contains(itemManager.canonicalize(itemId)));
 		bankTagsService.openBankTag(TAG, BankTagsService.OPTION_NO_LAYOUT);
 	}
@@ -60,6 +67,7 @@ class BankRecallView
 	{
 		boolean owned = isOpen();
 		int closing = session;
+		closePending = true;
 		clientThread.invokeAtTickEnd(() ->
 		{
 			if (closing != session)
@@ -67,6 +75,7 @@ class BankRecallView
 				return;
 			}
 
+			closePending = false;
 			String activeTag = bankTagsService.getActiveTag();
 			if (owned && isAvailable() && (activeTag == null || TAG.equals(activeTag)))
 			{
