@@ -6,7 +6,8 @@ import lombok.RequiredArgsConstructor;
 public enum HighlightVisibility
 {
 	ALWAYS("Always"),
-	RECALL_ONLY("Recall only");
+	RECALL_ONLY("Recall only"),
+	OFF("Off");
 
 	private final String name;
 

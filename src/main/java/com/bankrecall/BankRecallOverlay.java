@@ -31,6 +31,7 @@ public class BankRecallOverlay extends Overlay
 	@Inject
 	private BankRecallConfig config;
 
+	private HighlightVisibility visibility;
 	private HighlightStyle style;
 	private Color inventoryColour;
 	private Color equipmentColour;
@@ -45,7 +46,8 @@ public class BankRecallOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		if (config.highlightVisibility() == HighlightVisibility.RECALL_ONLY && !plugin.isRecallActive())
+		visibility = config.highlightVisibility();
+		if (visibility != HighlightVisibility.ALWAYS && !plugin.isRecallActive())
 		{
 			return null;
 		}
@@ -114,6 +116,12 @@ public class BankRecallOverlay extends Overlay
 	private void drawHighlight(Graphics2D graphics, Widget item, int inventoryQuantity, int equipmentQuantity)
 	{
 		Rectangle bounds = item.getBounds();
+		if (visibility == HighlightVisibility.OFF)
+		{
+			drawQuantity(graphics, bounds, inventoryQuantity + equipmentQuantity);
+			return;
+		}
+
 		if (inventoryQuantity > 0 && equipmentQuantity > 0)
 		{
 			int half = bounds.width / 2;
@@ -126,7 +134,11 @@ public class BankRecallOverlay extends Overlay
 			drawPart(graphics, item, bounds, bounds, inventoryQuantity > 0 ? inventoryColour : equipmentColour);
 		}
 
-		int quantity = inventoryQuantity + equipmentQuantity;
+		drawQuantity(graphics, bounds, inventoryQuantity + equipmentQuantity);
+	}
+
+	private void drawQuantity(Graphics2D graphics, Rectangle bounds, int quantity)
+	{
 		if (quantity > 1)
 		{
 			String text = String.valueOf(quantity);
