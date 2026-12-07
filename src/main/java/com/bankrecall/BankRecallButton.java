@@ -108,15 +108,17 @@ class BankRecallButton
 			findControls(root, title.getBounds(), parentX, close != null ? limit : Integer.MAX_VALUE, controls, 0);
 		}
 
-		// Sit immediately left of the close button. A tight gap takes less highlight padding, and the button only
-		// moves left of a neighbouring control when the gap cannot hold the icon itself.
+		// Sit immediately left of the close button. A tight gap first takes less highlight padding, then less spacing,
+		// and the button only moves left of a neighbouring control when the gap cannot hold the icon itself.
 		int padding = HIGHLIGHT_START + HIGHLIGHT_END;
+		int gap = GAP;
 		for (int[] control = nearest(controls, limit); control != null; control = nearest(controls, limit))
 		{
-			int room = limit - control[1] - 2 * GAP - SIZE;
-			if (room >= 0)
+			int slack = limit - control[1] - SIZE;
+			if (slack >= 0)
 			{
-				padding = Math.min(padding, room);
+				padding = Math.min(padding, Math.max(0, slack - 2 * GAP));
+				gap = Math.min(GAP, slack - padding);
 				break;
 			}
 			limit = control[0];
@@ -126,7 +128,7 @@ class BankRecallButton
 		// The highlight is sized the same whether or not it is shown, so the button never moves when toggled.
 		int start = Math.min(HIGHLIGHT_START, padding / 2);
 		int end = Math.min(HIGHLIGHT_END, padding - start);
-		int x = parent.getWidth() - limit + GAP + end;
+		int x = parent.getWidth() - limit + gap + end;
 		int y = title.getRelativeY() + (title.getHeight() - SIZE) / 2;
 		highlight.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
 		highlight.setOriginalWidth(SIZE + start + end);
