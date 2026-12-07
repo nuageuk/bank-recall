@@ -45,13 +45,17 @@ import net.runelite.api.widgets.WidgetType;
 @Singleton
 class BankRecallButton
 {
-	private static final int SIZE = 20;
+	// The slot is the header space reserved for the button. The highlight and icon are centred within it.
+	private static final int SLOT_WIDTH = 20;
+	private static final int HIGHLIGHT_WIDTH = 18;
+	private static final int ICON_SIZE = 16;
 	private static final int MAX_SEARCH_DEPTH = 4;
 	private static final int INACTIVE_OPACITY = 150;
 	private static final int HIGHLIGHT_COLOUR = 0xff981f;
 	private static final int HIGHLIGHT_OPACITY = 140;
-	private static final int HIGHLIGHT_START = 2;
-	private static final int HIGHLIGHT_END = 3;
+	// The highlight extends this far above and below the slot.
+	private static final int HIGHLIGHT_TOP = 2;
+	private static final int HIGHLIGHT_BOTTOM = 3;
 
 	@Inject
 	private Client client;
@@ -81,11 +85,12 @@ class BankRecallButton
 			highlight.setFilled(true);
 			highlight.setTextColor(HIGHLIGHT_COLOUR);
 			highlight.setOpacity(HIGHLIGHT_OPACITY);
-			highlight.setOriginalHeight(SIZE + HIGHLIGHT_START + HIGHLIGHT_END);
+			highlight.setOriginalWidth(HIGHLIGHT_WIDTH);
+			highlight.setOriginalHeight(SLOT_WIDTH + HIGHLIGHT_TOP + HIGHLIGHT_BOTTOM);
 			button = parent.createChild(-1, WidgetType.GRAPHIC);
 			button.setSpriteId(SpriteID.Bankbuttons.RAID_SEND_TO_INVENTORY);
-			button.setOriginalWidth(SIZE);
-			button.setOriginalHeight(SIZE);
+			button.setOriginalWidth(ICON_SIZE);
+			button.setOriginalHeight(ICON_SIZE);
 			button.setHasListener(true);
 			button.setOnOpListener((JavaScriptCallback) this::onOp);
 		}
@@ -107,16 +112,12 @@ class BankRecallButton
 			findControls(root, title, parentX, close != null ? limit : Integer.MAX_VALUE, controls, 0);
 		}
 
-		// The icon sits flush against the close button, so it stays put however much room the header has. It only moves
-		// left of a neighbouring control when the gap cannot hold the icon itself. The highlight takes whatever room is
-		// left of the icon, up to its usual padding, and never extends right, where the next control begins.
-		int padding = HIGHLIGHT_START;
+		// The slot sits flush against the close button, so the button stays put however much room the header has. It only
+		// moves left of a neighbouring control when the gap cannot hold the slot itself.
 		for (int[] control = nearest(controls, limit); control != null; control = nearest(controls, limit))
 		{
-			int slack = limit - control[1] - SIZE;
-			if (slack >= 0)
+			if (limit - control[1] - SLOT_WIDTH >= 0)
 			{
-				padding = Math.min(padding, slack);
 				break;
 			}
 			limit = control[0];
@@ -124,17 +125,16 @@ class BankRecallButton
 		}
 
 		// The highlight is sized the same whether or not it is shown, so the button never moves when toggled.
-		int x = parent.getWidth() - limit;
-		int y = title.getRelativeY() + (title.getHeight() - SIZE) / 2;
+		int slotRight = parent.getWidth() - limit;
+		int slotTop = title.getRelativeY() + (title.getHeight() - SLOT_WIDTH) / 2;
 		highlight.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
-		highlight.setOriginalWidth(SIZE + padding);
-		highlight.setOriginalX(x);
-		highlight.setOriginalY(y - HIGHLIGHT_START);
+		highlight.setOriginalX(slotRight + (SLOT_WIDTH - HIGHLIGHT_WIDTH) / 2);
+		highlight.setOriginalY(slotTop - HIGHLIGHT_TOP);
 		highlight.revalidate();
 
 		button.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
-		button.setOriginalX(x);
-		button.setOriginalY(y);
+		button.setOriginalX(slotRight + (SLOT_WIDTH - ICON_SIZE) / 2);
+		button.setOriginalY(slotTop + (SLOT_WIDTH - ICON_SIZE) / 2);
 		button.revalidate();
 	}
 
