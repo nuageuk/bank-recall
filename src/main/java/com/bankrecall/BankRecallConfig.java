@@ -40,7 +40,7 @@ public interface BankRecallConfig extends Config
 	@ConfigItem(
 		keyName = "inventoryHighlightColour",
 		name = "Inventory colour",
-		description = "Colour used to highlight items to withdraw into your inventory",
+		description = "Colour used to highlight items to withdraw into your inventory. Transparency applies to the Box style only",
 		position = 0
 	)
 	default Color inventoryHighlightColour()
@@ -52,7 +52,7 @@ public interface BankRecallConfig extends Config
 	@ConfigItem(
 		keyName = "equipmentHighlightColour",
 		name = "Equipment colour",
-		description = "Colour used to highlight items to withdraw and equip",
+		description = "Colour used to highlight items to withdraw and equip. Transparency applies to the Box style only",
 		position = 1
 	)
 	default Color equipmentHighlightColour()
