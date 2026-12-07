@@ -34,13 +34,13 @@ Only the bank-wide deposit buttons (and their deposit box equivalents) are track
 
 An item needed for both inventory and equipment is split between the two colours.
 
-<img src="assets/screenshots/shared-item.png" alt="An item highlighted in both the inventory and equipment colours" width="203">
+<img src="assets/screenshots/shared-item.png" alt="An item highlighted in both the inventory and equipment colours" width="148">
 
 ## Recall options
 
 Left-click the Recall button to show or hide the Recall view. Right-click it for more options:
 
-<img src="assets/screenshots/recall-menu.png" alt="The Recall button right-click menu" width="267">
+<img src="assets/screenshots/recall-menu.png" alt="The Recall button right-click menu" width="239">
 
 - **Recall All**: inventory and equipment together
 - **Recall Equipment**: only worn items
@@ -54,6 +54,8 @@ When something has been remembered but nothing is left to withdraw, the button s
 ## Settings
 
 <img src="assets/screenshots/settings.png" alt="The Bank Recall settings panel" width="238">
+
+The colours in this screenshot are customised examples, not the defaults. The defaults are listed below.
 
 | Setting | Default | Description |
 | --- | --- | --- |
