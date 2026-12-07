@@ -134,15 +134,18 @@ public class BankRecallPlugin extends Plugin
 		{
 			deactivate();
 			button.hide();
+			tracker.clear();
 		});
-		tracker.clear();
 	}
 
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
-		deactivate();
-		tracker.clear();
+		clientThread.invoke(() ->
+		{
+			deactivate();
+			tracker.clear();
+		});
 	}
 
 	@Subscribe(priority = -1) // run after the bank value plugin rewrites the title
