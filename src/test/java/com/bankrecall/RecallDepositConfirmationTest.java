@@ -344,4 +344,84 @@ public class RecallDepositConfirmationTest
 		assertFalse(tracker.resolveDeposits(NONE, NONE, true, 101));
 		assertFalse(tracker.hasHistory());
 	}
+
+	@Test
+	public void retryOfAFailedDepositRestartsTheTimeout()
+	{
+		tracker.beginDeposit(false, items(FOOD, 5), NONE, 100);
+		assertFalse(tracker.resolveDeposits(items(FOOD, 5), NONE, true, 101));
+
+		// No container event expired the first click; the retry long afterwards must still be recorded.
+		tracker.beginDeposit(false, items(FOOD, 5), NONE, 150);
+		assertTrue(tracker.resolveDeposits(NONE, NONE, true, 151));
+
+		assertEquals(items(FOOD, 5), inventoryRemaining());
+	}
+
+	@Test
+	public void retryOfAFailedWornDepositRestartsTheTimeout()
+	{
+		tracker.beginDeposit(true, NONE, items(SWORD, 1), 100);
+
+		tracker.beginDeposit(true, NONE, items(SWORD, 1), 150);
+		assertTrue(tracker.resolveDeposits(NONE, NONE, true, 151));
+
+		assertEquals(items(SWORD, 1), equipmentRemaining());
+	}
+
+	@Test
+	public void floorsResumeLoweringOnceAFailedDepositExpires()
+	{
+		tracker.depositWorn(items(SWORD, 1), items(SWORD, 1));
+		tracker.beginDeposit(true, items(SWORD, 1), items(ARROWS, 40), 100);
+
+		// The spare sword leaves while the failed deposit is still pending, so the floor is held.
+		tracker.inventoryChanged(NONE);
+		assertFalse(tracker.resolveDeposits(NONE, items(ARROWS, 40), true, 101));
+		assertTrue(tracker.hasPendingDeposit());
+		assertFalse(tracker.resolveDeposits(NONE, items(ARROWS, 40), true, 104));
+		assertFalse(tracker.hasPendingDeposit());
+
+		// With the floor lowered after expiry, the sword that comes back in is recovered equipment.
+		tracker.depositInventory(items(SWORD, 1), NONE, true);
+
+		assertEquals(NONE, equipmentRemaining());
+	}
+
+	@Test
+	public void floorsStayHeldWhileADepositIsStillPending()
+	{
+		tracker.depositWorn(items(SWORD, 1), items(SWORD, 1));
+		tracker.beginDeposit(true, items(SWORD, 1), items(ARROWS, 40), 100);
+
+		tracker.inventoryChanged(NONE);
+		assertFalse(tracker.resolveDeposits(NONE, items(ARROWS, 40), true, 102));
+		tracker.depositInventory(items(SWORD, 1), NONE, true);
+
+		assertEquals(items(SWORD, 1), equipmentRemaining());
+	}
+
+	@Test
+	public void depositRecordedAfterAnExpiredOneStillCountsOnceTheQueueAdvances()
+	{
+		tracker.beginDeposit(true, NONE, items(SWORD, 1), 100);
+		tracker.beginDeposit(false, items(FOOD, 5), NONE, 150);
+
+		assertTrue(tracker.resolveDeposits(NONE, items(SWORD, 1), true, 151));
+
+		assertEquals(items(FOOD, 5), inventoryRemaining());
+		assertEquals(NONE, equipmentRemaining());
+	}
+
+	@Test
+	public void clearedSessionCannotBeRepopulatedByAPendingDeposit()
+	{
+		tracker.beginDeposit(false, items(FOOD, 5), NONE, 100);
+		tracker.beginDeposit(true, NONE, items(SWORD, 1), 100);
+
+		tracker.clear();
+
+		assertFalse(tracker.resolveDeposits(NONE, NONE, true, 101));
+		assertFalse(tracker.hasHistory());
+	}
 }
