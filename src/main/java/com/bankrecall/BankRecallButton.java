@@ -63,7 +63,7 @@ class BankRecallButton
 	private Runnable onToggle;
 	private Consumer<RecallOption> onOption;
 
-	void show(boolean active, boolean available, List<RecallOption> options, Runnable onToggle,
+	void show(boolean active, boolean available, String idleAction, List<RecallOption> options, Runnable onToggle,
 		Consumer<RecallOption> onOption)
 	{
 		Widget title = client.getWidget(InterfaceID.Bankmain.TITLE);
@@ -93,7 +93,7 @@ class BankRecallButton
 		}
 
 		position(title, parent);
-		style(active, available);
+		style(active, available, idleAction);
 	}
 
 	private void position(Widget title, Widget parent)
@@ -112,7 +112,7 @@ class BankRecallButton
 		button.revalidate();
 	}
 
-	private void style(boolean active, boolean available)
+	private void style(boolean active, boolean available, String idleAction)
 	{
 		boolean clearable = options.contains(RecallOption.CLEAR);
 		highlight.setHidden(!active);
@@ -122,7 +122,7 @@ class BankRecallButton
 		if (active || available || clearable)
 		{
 			// With nothing to show, the primary action must be a no-op so that Clear Recall is never the left-click.
-			button.setAction(0, active ? "Hide Recall" : available ? "Show Recall" : "Nothing to recall");
+			button.setAction(0, active ? "Hide Recall" : available ? "Show Recall" : idleAction);
 			for (RecallOption option : options)
 			{
 				button.setAction(option.ordinal() + 1, option.getLabel());

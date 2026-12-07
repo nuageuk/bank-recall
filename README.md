@@ -89,6 +89,13 @@ The Recall view and button need RuneLite's **Bank Tags** plugin, which Bank Reca
 
 Without Bank Tags there is no Recall button or view, but highlights in the normal bank still work when **Highlight visibility** is **Always**.
 
+## Recently Banked Items
+
+Bank Recall highlights also appear inside the Recently Banked Items view when **Highlight visibility** is **Always**. That plugin lays the bank out itself, so Recall steps aside while its Recent Items view is open:
+
+- Opening Recent Items closes the Recall view. What Bank Recall remembers is kept.
+- Recall cannot be opened over Recent Items. While it is open the Recall button is dimmed and, if anything is remembered, its menu reads **Close Recent Items first**; close Recent Items to use Recall again.
+
 ## Notes
 
 - Tracking is passive. Bank Recall only reads your inventory, equipment and bank; it never clicks, withdraws or equips anything for you.
