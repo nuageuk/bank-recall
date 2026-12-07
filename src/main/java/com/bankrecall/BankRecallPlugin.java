@@ -50,6 +50,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.PluginChanged;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.eventbus.Subscribe;
@@ -189,6 +190,22 @@ public class BankRecallPlugin extends Plugin
 				if (!event.isLoaded())
 				{
 					deactivate();
+				}
+				refreshButton();
+			});
+		}
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged event)
+	{
+		if (BankRecallConfig.GROUP.equals(event.getGroup()) && "trackEquipment".equals(event.getKey()))
+		{
+			clientThread.invoke(() ->
+			{
+				if (recallActive && view.isOpen())
+				{
+					showRecall();
 				}
 				refreshButton();
 			});
