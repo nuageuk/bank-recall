@@ -388,6 +388,11 @@ public class BankRecallPlugin extends Plugin
 		return lowered;
 	}
 
+	boolean isRecallActive()
+	{
+		return recallActive;
+	}
+
 	Map<Integer, Integer> getInventoryRemaining()
 	{
 		Map<Integer, Integer> inventory = readContainer(InventoryID.INV);

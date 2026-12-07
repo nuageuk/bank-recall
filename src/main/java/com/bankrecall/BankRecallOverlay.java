@@ -45,6 +45,11 @@ public class BankRecallOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
+		if (config.highlightVisibility() == HighlightVisibility.RECALL_ONLY && !plugin.isRecallActive())
+		{
+			return null;
+		}
+
 		Widget viewport = client.getWidget(InterfaceID.Bankmain.ITEMS_CONTAINER);
 		Widget items = client.getWidget(InterfaceID.Bankmain.ITEMS);
 		if (viewport == null || viewport.isHidden() || items == null)

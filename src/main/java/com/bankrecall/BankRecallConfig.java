@@ -56,4 +56,15 @@ public interface BankRecallConfig extends Config
 	{
 		return HighlightStyle.OUTLINE;
 	}
+
+	@ConfigItem(
+		keyName = "highlightVisibility",
+		name = "Highlight visibility",
+		description = "Show highlights always, or only while the Recall view is active",
+		position = 4
+	)
+	default HighlightVisibility highlightVisibility()
+	{
+		return HighlightVisibility.ALWAYS;
+	}
 }
