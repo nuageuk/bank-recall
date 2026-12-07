@@ -100,6 +100,8 @@ class RecallTracker
 		{
 			if (deposit.equipment == equipment && deposit.before().equals(before))
 			{
+				// A retry after a failed deposit must not inherit the old click's expired timeout.
+				deposit.tick = tick;
 				return;
 			}
 		}
