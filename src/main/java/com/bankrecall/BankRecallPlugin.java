@@ -42,6 +42,7 @@ import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.ScriptPostFired;
@@ -426,6 +427,15 @@ public class BankRecallPlugin extends Plugin
 				}
 			}
 		});
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick event)
+	{
+		if (tracker.hasPendingDeposit())
+		{
+			queueDepositCheck();
+		}
 	}
 
 	@Subscribe
