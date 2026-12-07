@@ -6,7 +6,7 @@ Deposited your gear and inventory to swap setups? Bank Recall highlights exactly
 
 ## How it works
 
-Deposit with the bank's **Deposit inventory** and **Deposit worn items** buttons. Bank Recall remembers what you deposited and highlights those items in your bank. Open the Recall view to see only the items you still need.
+Deposit with the bank's **Deposit inventory** and **Deposit worn items** buttons. Bank Recall remembers what left your inventory and equipment and highlights those items in your bank. Open the Recall view to see only the items you still need.
 
 | Normal bank | Recall view |
 | :---: | :---: |
@@ -14,7 +14,7 @@ Deposit with the bank's **Deposit inventory** and **Deposit worn items** buttons
 
 - Inventory and equipment use separate colours. The colours in the screenshots are examples and can be changed in the settings.
 - Any item you need more than one of shows a quantity label, whether or not it stacks.
-- Highlights clear as you withdraw items. Equipment counts as recovered once it is back in your inventory; you do not need to wear it. An open Recall view keeps its item list until you hide and show it again.
+- Highlights clear as you withdraw items. Equipment counts as recovered once it is back in your inventory; you do not need to wear it. An open Recall view keeps its item list as you withdraw, until you hide and show it again; recording a new deposit does refresh it.
 - Click the Recall button in the bank's title bar, beside the close button, to show or hide the Recall view.
 
 Only the bank-wide deposit buttons (and their deposit box equivalents) are tracked. Depositing individual items by hand is not.
@@ -47,7 +47,7 @@ Left-click the Recall button to show or hide the Recall view. Right-click it for
 - **Recall Inventory**: only inventory items
 - **Clear Recall**: forget everything currently remembered
 
-The Recall All, Equipment and Inventory options are only listed while there is something left to withdraw.
+The Recall All, Equipment and Inventory options are only listed while there is something left to withdraw. The menu is only available while Recall is open or has something to withdraw.
 
 ## Settings
 
@@ -57,15 +57,29 @@ The Recall All, Equipment and Inventory options are only listed while there is s
 | --- | --- | --- |
 | Inventory colour | Teal | Highlight for items to withdraw into your inventory |
 | Equipment colour | Purple | Highlight for items to withdraw and equip |
-| Track equipment | On | Also remember worn items deposited with Deposit worn items. When off, only inventory deposits are tracked |
+| Track equipment | On | Also remember worn items deposited with Deposit worn items. When off, only inventory deposits are tracked, and turning it off forgets any worn items already remembered (inventory history is kept) |
 | Highlight style | Outline | **Outline** or **Box** |
 | Highlight visibility | Always | **Always** highlights in the normal bank and the Recall view; **Recall only** highlights only while the Recall view is open; **Off** draws no colour highlights |
 
 With visibility set to **Off**, the Recall view still shows the quantity still required.
 
+## Deposit tracking
+
+Bank Recall confirms a deposit from your own inventory and worn items, not from the bank. After you click a deposit button it watches for items to leave your inventory or equipment, and records the quantities that left.
+
+- A successful deposit replaces what was remembered for that container: Deposit inventory replaces the inventory, Deposit worn items replaces the equipment.
+- A deposit that does nothing, such as clicking with nothing to deposit or with a full bank, keeps your earlier history.
+- A partial deposit records only the items that actually left.
+- Deposit inventory followed straight away by Deposit worn items is recorded in the order you clicked. If one of them fails, the other can take a few game ticks longer to appear.
+
+Because the bank itself is not checked, there are limits:
+
+- Items that leave your inventory or equipment for another reason within about three game ticks of the click, such as dropping or eating, can be recorded as deposited.
+- If the game takes longer than about three game ticks to update your inventory or equipment after the click, that deposit is not recorded.
+
 ## Session-only history
 
-Your settings are saved as normal, but recall history is not. What Bank Recall remembers lives in memory only and is cleared when you log out, switch RuneScape profile, disable the plugin or choose **Clear Recall**.
+Your settings are saved as normal, but recall history is not. What Bank Recall remembers lives in memory only and is cleared when you log out, switch RuneScape profile, disable the plugin or choose **Clear Recall**. Turning off **Track equipment** clears only the remembered worn items.
 
 ## Bank Tags
 
