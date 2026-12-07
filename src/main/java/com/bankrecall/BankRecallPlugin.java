@@ -110,7 +110,7 @@ public class BankRecallPlugin extends Plugin
 	private boolean layoutQueued;
 	private boolean refreshQueued;
 	private boolean buttonRefreshQueued;
-	private int pendingDepositContainer = -1;
+	private boolean depositCheckQueued;
 
 	@Override
 	public void configure(Binder binder)
@@ -380,7 +380,6 @@ public class BankRecallPlugin extends Plugin
 	{
 		recallActive = false;
 		mode = RecallOption.ALL;
-		pendingDepositContainer = -1;
 		layout.reset();
 		view.close();
 	}
@@ -395,21 +394,31 @@ public class BankRecallPlugin extends Plugin
 		}
 
 		int widgetId = event.getParam1();
-		if (DEPOSIT_INVENTORY_WIDGETS.contains(widgetId))
+		boolean inventory = DEPOSIT_INVENTORY_WIDGETS.contains(widgetId);
+		if (inventory || config.trackEquipment() && DEPOSIT_WORN_WIDGETS.contains(widgetId))
 		{
-			if (tracker.depositInventory(readContainer(InventoryID.INV), readContainer(InventoryID.WORN),
-				config.trackEquipment()))
-			{
-				pendingDepositContainer = recallActive ? InventoryID.INV : -1;
-			}
+			tracker.beginDeposit(!inventory, readContainer(InventoryID.INV), readContainer(InventoryID.WORN),
+				client.getTickCount());
 		}
-		else if (config.trackEquipment() && DEPOSIT_WORN_WIDGETS.contains(widgetId))
+	}
+
+	private void queueDepositCheck()
+	{
+		if (depositCheckQueued)
 		{
-			if (tracker.depositWorn(readContainer(InventoryID.INV), readContainer(InventoryID.WORN)))
-			{
-				pendingDepositContainer = recallActive ? InventoryID.WORN : -1;
-			}
+			return;
 		}
+
+		depositCheckQueued = true;
+		clientThread.invokeAtTickEnd(() ->
+		{
+			depositCheckQueued = false;
+			if (tracker.resolveDeposits(readContainer(InventoryID.INV), readContainer(InventoryID.WORN),
+				config.trackEquipment(), client.getTickCount()) && recallActive)
+			{
+				queueRefresh();
+			}
+		});
 	}
 
 	@Subscribe
@@ -420,10 +429,9 @@ public class BankRecallPlugin extends Plugin
 		{
 			updateButton();
 		}
-		if (recallActive && containerId == pendingDepositContainer)
+		if (tracker.hasPendingDeposit() && (containerId == InventoryID.INV || containerId == InventoryID.WORN))
 		{
-			pendingDepositContainer = -1;
-			queueRefresh();
+			queueDepositCheck();
 		}
 		if (containerId == InventoryID.INV)
 		{

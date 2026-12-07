@@ -25,9 +25,11 @@
  */
 package com.bankrecall;
 
+import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Queue;
 
 /**
  * Remembers the last deposited inventory and equipment and works out what still needs withdrawing.
@@ -35,6 +37,9 @@ import java.util.Map;
  */
 class RecallTracker
 {
+	private static final int DEPOSIT_TIMEOUT_TICKS = 3;
+
+	private final Queue<Deposit> pending = new ArrayDeque<>();
 	private volatile Map<Integer, Integer> inventorySnapshot = Collections.emptyMap();
 	private volatile Map<Integer, Integer> equipmentSnapshot = Collections.emptyMap();
 	private volatile Map<Integer, Integer> inventoryFloor;
@@ -79,14 +84,91 @@ class RecallTracker
 		return true;
 	}
 
+	/**
+	 * Notes a deposit button click. Nothing is recorded until {@link #resolveDeposits} sees the items leave the
+	 * container, so failed and empty deposits leave the history alone.
+	 */
+	void beginDeposit(boolean equipment, Map<Integer, Integer> inventory, Map<Integer, Integer> worn, int tick)
+	{
+		Map<Integer, Integer> before = equipment ? worn : inventory;
+		if (before.isEmpty())
+		{
+			return;
+		}
+
+		for (Deposit deposit : pending)
+		{
+			if (deposit.equipment == equipment && deposit.before().equals(before))
+			{
+				return;
+			}
+		}
+		pending.removeIf(deposit -> deposit.equipment == equipment);
+		pending.add(new Deposit(equipment, inventory, worn, tick));
+	}
+
+	/**
+	 * Records each pending deposit, in click order, from the quantities that actually left its container.
+	 * A deposit whose items have not left yet stays pending, and later ones wait behind it, until it times out.
+	 *
+	 * @return whether a snapshot was replaced
+	 */
+	boolean resolveDeposits(Map<Integer, Integer> inventory, Map<Integer, Integer> worn, boolean trackEquipment,
+		int tick)
+	{
+		boolean recorded = false;
+		while (!pending.isEmpty())
+		{
+			Deposit deposit = pending.peek();
+			if (tick - deposit.tick > DEPOSIT_TIMEOUT_TICKS || deposit.equipment && !trackEquipment)
+			{
+				pending.remove();
+				continue;
+			}
+
+			Map<Integer, Integer> deposited = removed(deposit.before(), deposit.equipment ? worn : inventory);
+			if (deposited.isEmpty())
+			{
+				break;
+			}
+
+			pending.remove();
+			if (deposit.equipment)
+			{
+				depositWorn(deposit.inventory, deposited);
+			}
+			else
+			{
+				depositInventory(deposited, deposit.worn, trackEquipment);
+			}
+			recorded = true;
+		}
+
+		inventoryChanged(inventory);
+		wornChanged(worn);
+		return recorded;
+	}
+
+	boolean hasPendingDeposit()
+	{
+		return !pending.isEmpty();
+	}
+
+	// Floors are held while a deposit is pending so that the deposit emptying a container does not lower them first.
 	void inventoryChanged(Map<Integer, Integer> inventory)
 	{
-		inventoryFloor = lower(inventoryFloor, inventory);
+		if (pending.isEmpty())
+		{
+			inventoryFloor = lower(inventoryFloor, inventory);
+		}
 	}
 
 	void wornChanged(Map<Integer, Integer> worn)
 	{
-		wornFloor = lower(wornFloor, worn);
+		if (pending.isEmpty())
+		{
+			wornFloor = lower(wornFloor, worn);
+		}
 	}
 
 	boolean hasHistory()
@@ -127,6 +209,7 @@ class RecallTracker
 
 	void clear()
 	{
+		pending.clear();
 		inventorySnapshot = Collections.emptyMap();
 		equipmentSnapshot = Collections.emptyMap();
 		inventoryFloor = null;
@@ -154,6 +237,13 @@ class RecallTracker
 		return result;
 	}
 
+	private static Map<Integer, Integer> removed(Map<Integer, Integer> before, Map<Integer, Integer> after)
+	{
+		Map<Integer, Integer> removed = new HashMap<>();
+		before.forEach((id, quantity) -> addPositive(removed, id, quantity - after.getOrDefault(id, 0)));
+		return removed;
+	}
+
 	private static Map<Integer, Integer> lower(Map<Integer, Integer> floor, Map<Integer, Integer> current)
 	{
 		if (floor == null)
@@ -171,6 +261,27 @@ class RecallTracker
 		if (quantity > 0)
 		{
 			quantities.merge(id, quantity, Integer::sum);
+		}
+	}
+
+	private static class Deposit
+	{
+		private final boolean equipment;
+		private final Map<Integer, Integer> inventory;
+		private final Map<Integer, Integer> worn;
+		private final int tick;
+
+		private Deposit(boolean equipment, Map<Integer, Integer> inventory, Map<Integer, Integer> worn, int tick)
+		{
+			this.equipment = equipment;
+			this.inventory = inventory;
+			this.worn = worn;
+			this.tick = tick;
+		}
+
+		private Map<Integer, Integer> before()
+		{
+			return equipment ? worn : inventory;
 		}
 	}
 }
