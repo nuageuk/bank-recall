@@ -1,10 +1,7 @@
 package com.bankrecall;
 
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import com.google.inject.Binder;
 import com.google.inject.Provides;
-import java.lang.reflect.Type;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -43,11 +40,6 @@ import net.runelite.client.ui.overlay.OverlayManager;
 )
 public class BankRecallPlugin extends Plugin
 {
-	private static final String INVENTORY_KEY = "inventorySnapshot";
-	private static final String EQUIPMENT_KEY = "equipmentSnapshot";
-	private static final Type SNAPSHOT_TYPE = new TypeToken<Map<Integer, Integer>>()
-	{
-	}.getType();
 	private static final Set<Integer> DEPOSIT_INVENTORY_WIDGETS = Set.of(
 		InterfaceID.Bankmain.DEPOSITINV,
 		InterfaceID.BankDepositbox.DEPOSIT_INV);
@@ -77,12 +69,6 @@ public class BankRecallPlugin extends Plugin
 	private ClientThread clientThread;
 
 	@Inject
-	private ConfigManager configManager;
-
-	@Inject
-	private Gson gson;
-
-	@Inject
 	private ItemManager itemManager;
 
 	@Inject
@@ -105,13 +91,6 @@ public class BankRecallPlugin extends Plugin
 	protected void startUp()
 	{
 		overlayManager.add(overlay);
-		clientThread.invoke(() ->
-		{
-			if (client.getGameState() == GameState.LOGGED_IN)
-			{
-				loadSnapshots();
-			}
-		});
 	}
 
 	@Override
@@ -123,17 +102,14 @@ public class BankRecallPlugin extends Plugin
 			deactivate();
 			button.hide();
 		});
-		inventorySnapshot = Collections.emptyMap();
-		equipmentSnapshot = Collections.emptyMap();
-		inventoryFloor = null;
-		wornFloor = null;
+		clearState();
 	}
 
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
 		deactivate();
-		loadSnapshots();
+		clearState();
 	}
 
 	@Subscribe(priority = -1) // run after the bank value plugin rewrites the title
@@ -173,6 +149,7 @@ public class BankRecallPlugin extends Plugin
 		if (event.getGameState() == GameState.LOGIN_SCREEN)
 		{
 			deactivate();
+			clearState();
 		}
 	}
 
@@ -241,17 +218,11 @@ public class BankRecallPlugin extends Plugin
 			{
 				if (config.trackEquipment())
 				{
-					Map<Integer, Integer> reconciled = reconcile(equipmentSnapshot, readContainer(InventoryID.WORN),
+					equipmentSnapshot = reconcile(equipmentSnapshot, readContainer(InventoryID.WORN),
 						snapshot, inventorySnapshot, inventoryFloor);
-					if (!reconciled.equals(equipmentSnapshot))
-					{
-						equipmentSnapshot = reconciled;
-						saveSnapshot(EQUIPMENT_KEY, reconciled);
-					}
 				}
 				wornFloor = readContainer(InventoryID.WORN);
 				inventorySnapshot = snapshot;
-				saveSnapshot(INVENTORY_KEY, snapshot);
 			}
 		}
 		else if (config.trackEquipment() && DEPOSIT_WORN_WIDGETS.contains(widgetId))
@@ -260,16 +231,9 @@ public class BankRecallPlugin extends Plugin
 			if (!snapshot.isEmpty())
 			{
 				Map<Integer, Integer> inventory = readContainer(InventoryID.INV);
-				Map<Integer, Integer> reconciled = reconcile(inventorySnapshot, inventory, snapshot,
-					equipmentSnapshot, wornFloor);
-				if (!reconciled.equals(inventorySnapshot))
-				{
-					inventorySnapshot = reconciled;
-					saveSnapshot(INVENTORY_KEY, reconciled);
-				}
+				inventorySnapshot = reconcile(inventorySnapshot, inventory, snapshot, equipmentSnapshot, wornFloor);
 				inventoryFloor = inventory;
 				equipmentSnapshot = snapshot;
-				saveSnapshot(EQUIPMENT_KEY, snapshot);
 			}
 		}
 	}
@@ -357,46 +321,12 @@ public class BankRecallPlugin extends Plugin
 		}
 	}
 
-	private void loadSnapshots()
+	private void clearState()
 	{
 		inventorySnapshot = Collections.emptyMap();
 		equipmentSnapshot = Collections.emptyMap();
 		inventoryFloor = null;
 		wornFloor = null;
-		if (configManager.getRSProfileKey() == null)
-		{
-			return;
-		}
-
-		inventorySnapshot = loadSnapshot(INVENTORY_KEY);
-		equipmentSnapshot = loadSnapshot(EQUIPMENT_KEY);
-	}
-
-	private Map<Integer, Integer> loadSnapshot(String key)
-	{
-		String json = configManager.getRSProfileConfiguration(BankRecallConfig.GROUP, key);
-		if (json == null)
-		{
-			return Collections.emptyMap();
-		}
-
-		try
-		{
-			Map<Integer, Integer> snapshot = gson.fromJson(json, SNAPSHOT_TYPE);
-			return snapshot == null ? Collections.emptyMap() : snapshot;
-		}
-		catch (RuntimeException e)
-		{
-			return Collections.emptyMap();
-		}
-	}
-
-	private void saveSnapshot(String key, Map<Integer, Integer> snapshot)
-	{
-		if (configManager.getRSProfileKey() != null)
-		{
-			configManager.setRSProfileConfiguration(BankRecallConfig.GROUP, key, gson.toJson(snapshot, SNAPSHOT_TYPE));
-		}
 	}
 
 	private Map<Integer, Integer> readContainer(int containerId)
