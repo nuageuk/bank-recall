@@ -78,6 +78,7 @@ class BankRecallButton
 		highlight.setHidden(!active);
 		button.setOpacity(active || available ? 0 : INACTIVE_OPACITY);
 		button.clearActions();
+		button.setHasListener(active || available);
 		if (active || available)
 		{
 			button.setAction(0, active ? "Hide Recall" : "Show Recall");

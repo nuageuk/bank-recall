@@ -162,7 +162,7 @@ public class BankRecallPlugin extends Plugin
 			Set<Integer> inventoryIds = getInventoryRemaining().keySet();
 			Set<Integer> itemIds = new HashSet<>(inventoryIds);
 			itemIds.addAll(equipmentIds);
-			if (!itemIds.isEmpty())
+			if (isBanked(itemIds))
 			{
 				layout.open(equipmentIds, inventoryIds);
 				recallActive = true;
@@ -177,9 +177,28 @@ public class BankRecallPlugin extends Plugin
 	{
 		if (view.isAvailable())
 		{
-			button.show(recallActive, !getInventoryRemaining().isEmpty() || !getEquipmentRemaining().isEmpty(),
-				this::toggleRecall);
+			Set<Integer> itemIds = new HashSet<>(getInventoryRemaining().keySet());
+			itemIds.addAll(getEquipmentRemaining().keySet());
+			button.show(recallActive, isBanked(itemIds), this::toggleRecall);
 		}
+	}
+
+	private boolean isBanked(Set<Integer> itemIds)
+	{
+		ItemContainer bank = client.getItemContainer(InventoryID.BANK);
+		if (bank == null || itemIds.isEmpty())
+		{
+			return false;
+		}
+
+		for (Item item : bank.getItems())
+		{
+			if (item.getId() > 0 && item.getQuantity() > 0 && itemIds.contains(itemManager.canonicalize(item.getId())))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void queueLayout()
