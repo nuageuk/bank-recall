@@ -29,7 +29,9 @@ import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.plugins.banktags.BankTagsPlugin;
 import net.runelite.client.plugins.banktags.BankTagsService;
@@ -39,30 +41,57 @@ import net.runelite.client.plugins.banktags.TagManager;
 class BankRecallView
 {
 	private static final String TAG = "bank-recall-temporary";
+	private static final String RECENT_ITEMS_PLUGIN = "com.bank.RecentBankPlugin";
+	private static final String RECENT_ITEMS_GROUP = "RecentlyBankedItems";
+	private static final String RECENT_ITEMS_VIEW_KEY = "viewToggle";
 
 	private final BankTagsService bankTagsService;
 	private final TagManager tagManager;
 	private final ItemManager itemManager;
 	private final PluginManager pluginManager;
 	private final ClientThread clientThread;
+	private final ConfigManager configManager;
 	private int session;
 	private boolean closePending;
 
 	@Inject
 	BankRecallView(BankTagsService bankTagsService, TagManager tagManager, ItemManager itemManager,
-		PluginManager pluginManager, ClientThread clientThread)
+		PluginManager pluginManager, ClientThread clientThread, ConfigManager configManager)
 	{
 		this.bankTagsService = bankTagsService;
 		this.tagManager = tagManager;
 		this.itemManager = itemManager;
 		this.pluginManager = pluginManager;
 		this.clientThread = clientThread;
+		this.configManager = configManager;
 	}
 
 	boolean isAvailable()
 	{
 		return pluginManager.getPlugins().stream()
 			.anyMatch(plugin -> plugin instanceof BankTagsPlugin && pluginManager.isPluginEnabled(plugin));
+	}
+
+	/**
+	 * Whether Recently Banked Items is running with its Recent Items view toggled on. The view takes over the bank
+	 * layout, so Recall steps aside while it is active. The other plugin's setting is only read, never written, and
+	 * it can stay set while that plugin is off, hence the active check.
+	 */
+	boolean isRecentItemsActive()
+	{
+		return Boolean.parseBoolean(configManager.getConfiguration(RECENT_ITEMS_GROUP, RECENT_ITEMS_VIEW_KEY))
+			&& pluginManager.getPlugins().stream()
+			.anyMatch(plugin -> isRecentItemsPlugin(plugin) && pluginManager.isPluginActive(plugin));
+	}
+
+	static boolean isRecentItemsChange(String group, String key)
+	{
+		return RECENT_ITEMS_GROUP.equals(group) && RECENT_ITEMS_VIEW_KEY.equals(key);
+	}
+
+	static boolean isRecentItemsPlugin(Plugin plugin)
+	{
+		return RECENT_ITEMS_PLUGIN.equals(plugin.getClass().getName());
 	}
 
 	boolean isOpen()
