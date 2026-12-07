@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
-import lombok.Value;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
@@ -44,7 +43,6 @@ import net.runelite.client.ui.overlay.OverlayManager;
 )
 public class BankRecallPlugin extends Plugin
 {
-	private static final int DEPOSIT_TIMEOUT_TICKS = 3;
 	private static final Set<Integer> DEPOSIT_INVENTORY_WIDGETS = Set.of(
 		InterfaceID.Bankmain.DEPOSITINV,
 		InterfaceID.BankDepositbox.DEPOSIT_INV);
@@ -89,8 +87,7 @@ public class BankRecallPlugin extends Plugin
 	private boolean layoutQueued;
 	private boolean refreshQueued;
 	private boolean buttonRefreshQueued;
-	private boolean depositCheckQueued;
-	private PendingDeposit pendingDeposit;
+	private int pendingDepositContainer = -1;
 
 	@Override
 	public void configure(Binder binder)
@@ -340,6 +337,7 @@ public class BankRecallPlugin extends Plugin
 	{
 		recallActive = false;
 		mode = RecallOption.ALL;
+		pendingDepositContainer = -1;
 		layout.reset();
 		view.close();
 	}
@@ -354,90 +352,32 @@ public class BankRecallPlugin extends Plugin
 		}
 
 		int widgetId = event.getParam1();
-		boolean inventory = DEPOSIT_INVENTORY_WIDGETS.contains(widgetId);
-		if (!inventory && !(config.trackEquipment() && DEPOSIT_WORN_WIDGETS.contains(widgetId)))
+		if (DEPOSIT_INVENTORY_WIDGETS.contains(widgetId))
 		{
-			return;
-		}
-
-		int containerId = inventory ? InventoryID.INV : InventoryID.WORN;
-		Map<Integer, Integer> before = readContainer(containerId);
-		if (!before.isEmpty())
-		{
-			boolean bankOpen = client.getWidget(InterfaceID.Bankmain.ITEMS) != null;
-			pendingDeposit = new PendingDeposit(containerId, client.getTickCount(), before,
-				bankOpen ? readContainer(InventoryID.BANK) : null, inventory ? inventoryFloor : wornFloor);
-		}
-	}
-
-	private void queueDepositCheck()
-	{
-		if (depositCheckQueued)
-		{
-			return;
-		}
-
-		depositCheckQueued = true;
-		clientThread.invokeAtTickEnd(() ->
-		{
-			depositCheckQueued = false;
-			confirmDeposit();
-		});
-	}
-
-	private void confirmDeposit()
-	{
-		PendingDeposit pending = pendingDeposit;
-		if (pending == null)
-		{
-			return;
-		}
-
-		if (client.getTickCount() - pending.getTick() > DEPOSIT_TIMEOUT_TICKS)
-		{
-			pendingDeposit = null;
-			return;
-		}
-
-		Map<Integer, Integer> after = readContainer(pending.getContainerId());
-		Map<Integer, Integer> bank = pending.getBankBefore() == null ? null : readContainer(InventoryID.BANK);
-		Map<Integer, Integer> deposited = new HashMap<>();
-		pending.getBefore().forEach((id, quantity) ->
-		{
-			int removed = quantity - after.getOrDefault(id, 0);
-			if (bank != null)
+			Map<Integer, Integer> snapshot = readContainer(InventoryID.INV);
+			if (!snapshot.isEmpty())
 			{
-				removed = Math.min(removed, bank.getOrDefault(id, 0) - pending.getBankBefore().getOrDefault(id, 0));
+				if (config.trackEquipment())
+				{
+					equipmentSnapshot = reconcile(equipmentSnapshot, readContainer(InventoryID.WORN),
+						snapshot, inventorySnapshot, inventoryFloor);
+				}
+				wornFloor = readContainer(InventoryID.WORN);
+				inventorySnapshot = snapshot;
+				pendingDepositContainer = recallActive ? InventoryID.INV : -1;
 			}
-			addPositive(deposited, id, removed);
-		});
-		if (deposited.isEmpty())
-		{
-			return;
 		}
-
-		pendingDeposit = null;
-		if (pending.getContainerId() == InventoryID.INV)
+		else if (config.trackEquipment() && DEPOSIT_WORN_WIDGETS.contains(widgetId))
 		{
-			if (config.trackEquipment())
+			Map<Integer, Integer> snapshot = readContainer(InventoryID.WORN);
+			if (!snapshot.isEmpty())
 			{
-				equipmentSnapshot = reconcile(equipmentSnapshot, readContainer(InventoryID.WORN), deposited,
-					inventorySnapshot, pending.getFloor());
+				Map<Integer, Integer> inventory = readContainer(InventoryID.INV);
+				inventorySnapshot = reconcile(inventorySnapshot, inventory, snapshot, equipmentSnapshot, wornFloor);
+				inventoryFloor = inventory;
+				equipmentSnapshot = snapshot;
+				pendingDepositContainer = recallActive ? InventoryID.WORN : -1;
 			}
-			wornFloor = readContainer(InventoryID.WORN);
-			inventorySnapshot = deposited;
-		}
-		else
-		{
-			inventorySnapshot = reconcile(inventorySnapshot, readContainer(InventoryID.INV), deposited,
-				equipmentSnapshot, pending.getFloor());
-			inventoryFloor = readContainer(InventoryID.INV);
-			equipmentSnapshot = deposited;
-		}
-
-		if (recallActive)
-		{
-			queueRefresh();
 		}
 	}
 
@@ -449,9 +389,10 @@ public class BankRecallPlugin extends Plugin
 		{
 			updateButton();
 		}
-		if (pendingDeposit != null && (containerId == pendingDeposit.getContainerId() || containerId == InventoryID.BANK))
+		if (recallActive && containerId == pendingDepositContainer)
 		{
-			queueDepositCheck();
+			pendingDepositContainer = -1;
+			queueRefresh();
 		}
 		if (containerId == InventoryID.INV)
 		{
@@ -549,7 +490,6 @@ public class BankRecallPlugin extends Plugin
 
 	private void clearState()
 	{
-		pendingDeposit = null;
 		inventorySnapshot = Collections.emptyMap();
 		equipmentSnapshot = Collections.emptyMap();
 		inventoryFloor = null;
@@ -580,15 +520,5 @@ public class BankRecallPlugin extends Plugin
 	BankRecallConfig provideConfig(ConfigManager configManager)
 	{
 		return configManager.getConfig(BankRecallConfig.class);
-	}
-
-	@Value
-	private static class PendingDeposit
-	{
-		int containerId;
-		int tick;
-		Map<Integer, Integer> before;
-		Map<Integer, Integer> bankBefore;
-		Map<Integer, Integer> floor;
 	}
 }
