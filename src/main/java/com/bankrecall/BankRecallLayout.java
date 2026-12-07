@@ -26,6 +26,7 @@ import net.runelite.client.game.ItemManager;
 class BankRecallLayout
 {
 	private static final int MESSAGE = 2;
+	private static final int ITEM_HEIGHT = 32;
 	private static final int ITEMS_PER_ROW = 8;
 	private static final int START_X = 51;
 	private static final int COLUMN_WIDTH = 48;
@@ -91,12 +92,14 @@ class BankRecallLayout
 			return;
 		}
 
+		ItemContainer bank = client.getItemContainer(InventoryID.BANK);
+		int slots = bank == null ? 0 : bank.size();
 		placed = 0;
 		modified.removeIf(item -> item.getWidget().getItemQuantityMode() != ItemQuantityMode.NEVER);
 		Map<Integer, Widget> visible = new HashMap<>();
 		for (Widget child : children)
 		{
-			if (child == null || isHeading(child))
+			if (child == null || isHeading(child) || !isNative(child, slots))
 			{
 				continue;
 			}
@@ -238,6 +241,13 @@ class BankRecallLayout
 		message.setHidden(false);
 		message.revalidate();
 		return ROW_HEIGHT * 2;
+	}
+
+	private static boolean isNative(Widget child, int slots)
+	{
+		return child.getIndex() < slots
+			|| child.getItemId() == -1 && child.getOriginalHeight() < ITEM_HEIGHT && !child.hasListener()
+			&& child.getActions() == null;
 	}
 
 	private boolean isHeading(Widget widget)
