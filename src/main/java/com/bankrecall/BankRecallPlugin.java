@@ -136,8 +136,7 @@ public class BankRecallPlugin extends Plugin
 		{
 			queueLayout();
 		}
-		updateButton();
-		queueButtonRefresh();
+		refreshButton();
 	}
 
 	@Subscribe(priority = 1)
@@ -160,8 +159,7 @@ public class BankRecallPlugin extends Plugin
 				{
 					deactivate();
 				}
-				updateButton();
-				queueButtonRefresh();
+				refreshButton();
 			});
 		}
 	}
@@ -189,8 +187,9 @@ public class BankRecallPlugin extends Plugin
 		updateButton();
 	}
 
-	private void queueButtonRefresh()
+	private void refreshButton()
 	{
+		updateButton();
 		if (buttonRefreshQueued)
 		{
 			return;
@@ -206,11 +205,10 @@ public class BankRecallPlugin extends Plugin
 
 	private void showRecall()
 	{
-		Set<Integer> itemIds = getWithdrawableIds();
-		Set<Integer> equipmentIds = new HashSet<>(getEquipmentRemaining().keySet());
-		equipmentIds.retainAll(itemIds);
-		Set<Integer> inventoryIds = new HashSet<>(getInventoryRemaining().keySet());
-		inventoryIds.retainAll(itemIds);
+		Set<Integer> equipmentIds = getEquipmentRemaining().keySet();
+		Set<Integer> inventoryIds = getInventoryRemaining().keySet();
+		Set<Integer> itemIds = new HashSet<>(inventoryIds);
+		itemIds.addAll(equipmentIds);
 		layout.open(equipmentIds, inventoryIds);
 		recallActive = true;
 		view.open(itemIds);
@@ -286,7 +284,7 @@ public class BankRecallPlugin extends Plugin
 			layoutQueued = false;
 			if (recallActive && view.isOpen())
 			{
-				layout.apply(!getInventoryRemaining().isEmpty() || !getEquipmentRemaining().isEmpty());
+				layout.apply(!getWithdrawableIds().isEmpty());
 			}
 		});
 	}

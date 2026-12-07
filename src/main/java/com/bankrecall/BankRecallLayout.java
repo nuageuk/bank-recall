@@ -1,6 +1,7 @@
 package com.bankrecall;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,9 +44,9 @@ class BankRecallLayout
 	private final List<Integer> equipment = new ArrayList<>();
 	private final List<Integer> inventory = new ArrayList<>();
 	private final Widget[] headings = new Widget[3];
-	private final List<Widget> placed = new ArrayList<>();
 	private final List<ModifiedItem> modified = new ArrayList<>();
 	private String originalTitle;
+	private int placed;
 
 	void open(Set<Integer> equipmentIds, Set<Integer> inventoryIds)
 	{
@@ -59,8 +60,13 @@ class BankRecallLayout
 
 		for (Item item : bank.getItems())
 		{
+			if (item.getId() <= 0 || item.getQuantity() <= 0)
+			{
+				continue;
+			}
+
 			int itemId = itemManager.canonicalize(item.getId());
-			if (item.getId() <= 0 || item.getQuantity() <= 0 || equipment.contains(itemId) || inventory.contains(itemId))
+			if (equipment.contains(itemId) || inventory.contains(itemId))
 			{
 				continue;
 			}
@@ -85,7 +91,7 @@ class BankRecallLayout
 			return;
 		}
 
-		placed.clear();
+		placed = 0;
 		modified.removeIf(item -> item.getWidget().getItemQuantityMode() != ItemQuantityMode.NEVER);
 		Map<Integer, Widget> visible = new HashMap<>();
 		for (Widget child : children)
@@ -115,15 +121,20 @@ class BankRecallLayout
 	{
 		restoreTitle();
 		restoreQuantityModes();
-		placed.clear();
+		placed = 0;
 		equipment.clear();
 		inventory.clear();
 		for (Widget heading : headings)
 		{
-			if (heading != null)
-			{
-				heading.setHidden(true);
-			}
+			hide(heading);
+		}
+	}
+
+	private static void hide(Widget widget)
+	{
+		if (widget != null)
+		{
+			widget.setHidden(true);
 		}
 	}
 
@@ -175,10 +186,7 @@ class BankRecallLayout
 	{
 		if (itemIds.isEmpty())
 		{
-			if (headings[section] != null)
-			{
-				headings[section].setHidden(true);
-			}
+			hide(headings[section]);
 			return y;
 		}
 
@@ -187,7 +195,7 @@ class BankRecallLayout
 		heading.setOriginalX(START_X);
 		heading.setOriginalY(y);
 
-		int before = placed.size();
+		int before = placed;
 		int top = y + HEADING_HEIGHT;
 		for (int i = 0; i < itemIds.size(); i++)
 		{
@@ -203,11 +211,11 @@ class BankRecallLayout
 				}
 				item.setHidden(false);
 				item.revalidate();
-				placed.add(item);
+				placed++;
 			}
 		}
 
-		heading.setHidden(placed.size() == before);
+		heading.setHidden(placed == before);
 		heading.revalidate();
 
 		int rows = (itemIds.size() + ITEMS_PER_ROW - 1) / ITEMS_PER_ROW;
@@ -216,12 +224,9 @@ class BankRecallLayout
 
 	private int layoutMessage(Widget container, boolean outstanding, int y)
 	{
-		if (!placed.isEmpty())
+		if (placed > 0)
 		{
-			if (headings[MESSAGE] != null)
-			{
-				headings[MESSAGE].setHidden(true);
-			}
+			hide(headings[MESSAGE]);
 			return y;
 		}
 
@@ -237,28 +242,15 @@ class BankRecallLayout
 
 	private boolean isHeading(Widget widget)
 	{
-		for (Widget heading : headings)
-		{
-			if (widget == heading)
-			{
-				return true;
-			}
-		}
-		return false;
+		return Arrays.asList(headings).contains(widget);
 	}
 
 	private Widget getHeading(Widget container, int section)
 	{
 		Widget[] children = container.getDynamicChildren();
-		if (headings[section] != null && children != null)
+		if (headings[section] != null && children != null && Arrays.asList(children).contains(headings[section]))
 		{
-			for (Widget child : children)
-			{
-				if (child == headings[section])
-				{
-					return child;
-				}
-			}
+			return headings[section];
 		}
 
 		Widget heading = container.createChild(-1, WidgetType.TEXT);

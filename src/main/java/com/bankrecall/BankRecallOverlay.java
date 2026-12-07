@@ -9,8 +9,8 @@ import java.awt.Shape;
 import java.util.Map;
 import javax.inject.Inject;
 import net.runelite.api.Client;
-import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.Overlay;
@@ -30,6 +30,11 @@ public class BankRecallOverlay extends Overlay
 
 	@Inject
 	private BankRecallConfig config;
+
+	private HighlightStyle style;
+	private Color inventoryColour;
+	private Color equipmentColour;
+	private FontMetrics metrics;
 
 	public BankRecallOverlay()
 	{
@@ -63,6 +68,10 @@ public class BankRecallOverlay extends Overlay
 		Shape previousClip = graphics.getClip();
 		graphics.clip(getVisibleBounds(viewport, items));
 		graphics.setFont(FontManager.getRunescapeSmallFont());
+		metrics = graphics.getFontMetrics();
+		style = config.highlightStyle();
+		inventoryColour = config.highlightColour();
+		equipmentColour = config.equipmentHighlightColour();
 		for (Widget child : children)
 		{
 			if (child == null || child.isHidden() || child.getItemId() <= 0 || child.getItemQuantity() <= 0)
@@ -103,20 +112,19 @@ public class BankRecallOverlay extends Overlay
 		if (inventoryQuantity > 0 && equipmentQuantity > 0)
 		{
 			int half = bounds.width / 2;
-			drawPart(graphics, item, new Rectangle(bounds.x, bounds.y, half, bounds.height), config.highlightColour());
-			drawPart(graphics, item, new Rectangle(bounds.x + half, bounds.y, bounds.width - half, bounds.height),
-				config.equipmentHighlightColour());
+			drawPart(graphics, item, bounds, new Rectangle(bounds.x, bounds.y, half, bounds.height), inventoryColour);
+			drawPart(graphics, item, bounds, new Rectangle(bounds.x + half, bounds.y, bounds.width - half, bounds.height),
+				equipmentColour);
 		}
 		else
 		{
-			drawPart(graphics, item, bounds, inventoryQuantity > 0 ? config.highlightColour() : config.equipmentHighlightColour());
+			drawPart(graphics, item, bounds, bounds, inventoryQuantity > 0 ? inventoryColour : equipmentColour);
 		}
 
 		int quantity = inventoryQuantity + equipmentQuantity;
 		if (quantity > 1)
 		{
 			String text = String.valueOf(quantity);
-			FontMetrics metrics = graphics.getFontMetrics();
 			int x = bounds.x + bounds.width - metrics.stringWidth(text) - 1;
 			int y = bounds.y + bounds.height - 2;
 			graphics.setColor(Color.BLACK);
@@ -126,13 +134,12 @@ public class BankRecallOverlay extends Overlay
 		}
 	}
 
-	private void drawPart(Graphics2D graphics, Widget item, Rectangle area, Color colour)
+	private void drawPart(Graphics2D graphics, Widget item, Rectangle bounds, Rectangle area, Color colour)
 	{
-		if (config.highlightStyle() == HighlightStyle.OUTLINE)
+		if (style == HighlightStyle.OUTLINE)
 		{
 			Shape previousClip = graphics.getClip();
 			graphics.clip(area);
-			Rectangle bounds = item.getBounds();
 			graphics.drawImage(itemManager.getItemOutline(item.getItemId(), item.getItemQuantity(),
 				new Color(colour.getRGB())), bounds.x, bounds.y, null);
 			graphics.setClip(previousClip);

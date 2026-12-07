@@ -1,13 +1,15 @@
 package com.bankrecall;
 
 import java.awt.Rectangle;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
-import net.runelite.api.widgets.JavaScriptCallback;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.SpriteID;
+import net.runelite.api.widgets.JavaScriptCallback;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetPositionMode;
 import net.runelite.api.widgets.WidgetType;
@@ -110,28 +112,19 @@ class BankRecallButton
 
 		Rectangle titleBounds = title.getBounds();
 		int limit = title.getRelativeX() + title.getWidth();
-		for (Widget[] siblings : new Widget[][]{parent.getStaticChildren(), parent.getDynamicChildren()})
+		for (Widget sibling : getChildren(parent, false))
 		{
-			if (siblings == null)
+			if (sibling == button || sibling == highlight || sibling.isHidden() || sibling.getWidth() <= 0)
 			{
 				continue;
 			}
 
-			for (Widget sibling : siblings)
+			Rectangle bounds = sibling.getBounds();
+			if (bounds.x >= titleBounds.x + titleBounds.width / 2
+				&& bounds.y < titleBounds.y + titleBounds.height
+				&& bounds.y + bounds.height > titleBounds.y)
 			{
-				if (sibling == null || sibling == button || sibling == highlight || sibling.isHidden()
-					|| sibling.getWidth() <= 0)
-				{
-					continue;
-				}
-
-				Rectangle bounds = sibling.getBounds();
-				if (bounds.x >= titleBounds.x + titleBounds.width / 2
-					&& bounds.y < titleBounds.y + titleBounds.height
-					&& bounds.y + bounds.height > titleBounds.y)
-				{
-					limit = Math.min(limit, sibling.getRelativeX());
-				}
+				limit = Math.min(limit, sibling.getRelativeX());
 			}
 		}
 		return limit;
@@ -150,40 +143,40 @@ class BankRecallButton
 			return widget;
 		}
 
-		for (Widget[] children : new Widget[][]{widget.getStaticChildren(), widget.getDynamicChildren(), widget.getNestedChildren()})
+		for (Widget child : getChildren(widget, true))
 		{
-			if (children == null)
+			Widget close = findClose(child, depth + 1);
+			if (close != null)
 			{
-				continue;
-			}
-
-			for (Widget child : children)
-			{
-				Widget close = findClose(child, depth + 1);
-				if (close != null)
-				{
-					return close;
-				}
+				return close;
 			}
 		}
 		return null;
 	}
 
+	private static List<Widget> getChildren(Widget widget, boolean includeNested)
+	{
+		List<Widget> children = new ArrayList<>();
+		for (Widget[] group : new Widget[][]{widget.getStaticChildren(), widget.getDynamicChildren(),
+			includeNested ? widget.getNestedChildren() : null})
+		{
+			if (group != null)
+			{
+				for (Widget child : group)
+				{
+					if (child != null)
+					{
+						children.add(child);
+					}
+				}
+			}
+		}
+		return children;
+	}
+
 	private boolean isAttached(Widget parent, Widget widget)
 	{
 		Widget[] children = parent.getDynamicChildren();
-		if (widget == null || children == null)
-		{
-			return false;
-		}
-
-		for (Widget child : children)
-		{
-			if (child == widget)
-			{
-				return true;
-			}
-		}
-		return false;
+		return widget != null && children != null && Arrays.asList(children).contains(widget);
 	}
 }
