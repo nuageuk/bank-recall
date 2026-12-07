@@ -152,6 +152,17 @@ public class BankRecallPlugin extends Plugin
 	@Subscribe(priority = -1) // run after the bank value plugin rewrites the title
 	public void onScriptPostFired(ScriptPostFired event)
 	{
+		if (event.getScriptId() == ScriptID.BANKMAIN_BUILD)
+		{
+			// Recently Banked Items adds its header controls once the build script has finished, which is after
+			// BANKMAIN_FINISHBUILDING has fired, so the button is positioned again once they exist.
+			if (view.isRecentItemsActive())
+			{
+				refreshButton();
+			}
+			return;
+		}
+
 		if (event.getScriptId() != ScriptID.BANKMAIN_FINISHBUILDING)
 		{
 			return;
