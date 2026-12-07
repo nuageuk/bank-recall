@@ -158,10 +158,11 @@ public class BankRecallPlugin extends Plugin
 		}
 		else
 		{
-			Set<Integer> equipmentIds = getEquipmentRemaining().keySet();
-			Set<Integer> inventoryIds = getInventoryRemaining().keySet();
-			Set<Integer> itemIds = new HashSet<>(inventoryIds);
-			itemIds.addAll(equipmentIds);
+			Set<Integer> itemIds = getWithdrawableIds();
+			Set<Integer> equipmentIds = new HashSet<>(getEquipmentRemaining().keySet());
+			equipmentIds.retainAll(itemIds);
+			Set<Integer> inventoryIds = new HashSet<>(getInventoryRemaining().keySet());
+			inventoryIds.retainAll(itemIds);
 			if (isBanked(itemIds))
 			{
 				layout.open(equipmentIds, inventoryIds);
@@ -177,10 +178,23 @@ public class BankRecallPlugin extends Plugin
 	{
 		if (view.isAvailable())
 		{
-			Set<Integer> itemIds = new HashSet<>(getInventoryRemaining().keySet());
-			itemIds.addAll(getEquipmentRemaining().keySet());
-			button.show(recallActive, isBanked(itemIds), this::toggleRecall);
+			button.show(recallActive, isBanked(getWithdrawableIds()), this::toggleRecall);
 		}
+	}
+
+	private Set<Integer> getWithdrawableIds()
+	{
+		Map<Integer, Integer> inventory = readContainer(InventoryID.INV);
+		Set<Integer> itemIds = new HashSet<>(getInventoryRemaining().keySet());
+		getEquipmentRemaining().forEach((id, remaining) ->
+		{
+			int spare = Math.max(0, inventory.getOrDefault(id, 0) - inventorySnapshot.getOrDefault(id, 0));
+			if (remaining > spare)
+			{
+				itemIds.add(id);
+			}
+		});
+		return itemIds;
 	}
 
 	private boolean isBanked(Set<Integer> itemIds)
@@ -193,7 +207,8 @@ public class BankRecallPlugin extends Plugin
 
 		for (Item item : bank.getItems())
 		{
-			if (item.getId() > 0 && item.getQuantity() > 0 && itemIds.contains(itemManager.canonicalize(item.getId())))
+			if (item.getId() > 0 && item.getQuantity() > 0 && itemIds.contains(itemManager.canonicalize(item.getId()))
+				&& itemManager.getItemComposition(item.getId()).getPlaceholderTemplateId() == -1)
 			{
 				return true;
 			}
