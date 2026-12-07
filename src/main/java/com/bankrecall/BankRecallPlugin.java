@@ -103,10 +103,7 @@ public class BankRecallPlugin extends Plugin
 	@Inject
 	private BankRecallConfig config;
 
-	private volatile Map<Integer, Integer> inventorySnapshot = Collections.emptyMap();
-	private volatile Map<Integer, Integer> equipmentSnapshot = Collections.emptyMap();
-	private volatile Map<Integer, Integer> inventoryFloor;
-	private volatile Map<Integer, Integer> wornFloor;
+	private final RecallTracker tracker = new RecallTracker();
 	private boolean running;
 	private boolean recallActive;
 	private RecallOption mode = RecallOption.ALL;
@@ -138,14 +135,14 @@ public class BankRecallPlugin extends Plugin
 			deactivate();
 			button.hide();
 		});
-		clearState();
+		tracker.clear();
 	}
 
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
 		deactivate();
-		clearState();
+		tracker.clear();
 	}
 
 	@Subscribe(priority = -1) // run after the bank value plugin rewrites the title
@@ -218,7 +215,7 @@ public class BankRecallPlugin extends Plugin
 		if (event.getGameState() == GameState.LOGIN_SCREEN)
 		{
 			deactivate();
-			clearState();
+			tracker.clear();
 		}
 	}
 
@@ -240,7 +237,7 @@ public class BankRecallPlugin extends Plugin
 		if (option == RecallOption.CLEAR)
 		{
 			deactivate();
-			clearState();
+			tracker.clear();
 		}
 		else
 		{
@@ -331,7 +328,7 @@ public class BankRecallPlugin extends Plugin
 		{
 			options.add(RecallOption.INVENTORY);
 		}
-		if (!inventorySnapshot.isEmpty() || !equipmentSnapshot.isEmpty())
+		if (tracker.hasHistory())
 		{
 			options.add(RecallOption.CLEAR);
 		}
@@ -396,28 +393,16 @@ public class BankRecallPlugin extends Plugin
 		int widgetId = event.getParam1();
 		if (DEPOSIT_INVENTORY_WIDGETS.contains(widgetId))
 		{
-			Map<Integer, Integer> snapshot = readContainer(InventoryID.INV);
-			if (!snapshot.isEmpty())
+			if (tracker.depositInventory(readContainer(InventoryID.INV), readContainer(InventoryID.WORN),
+				config.trackEquipment()))
 			{
-				if (config.trackEquipment())
-				{
-					equipmentSnapshot = reconcile(equipmentSnapshot, readContainer(InventoryID.WORN),
-						snapshot, inventorySnapshot, inventoryFloor);
-				}
-				wornFloor = readContainer(InventoryID.WORN);
-				inventorySnapshot = snapshot;
 				pendingDepositContainer = recallActive ? InventoryID.INV : -1;
 			}
 		}
 		else if (config.trackEquipment() && DEPOSIT_WORN_WIDGETS.contains(widgetId))
 		{
-			Map<Integer, Integer> snapshot = readContainer(InventoryID.WORN);
-			if (!snapshot.isEmpty())
+			if (tracker.depositWorn(readContainer(InventoryID.INV), readContainer(InventoryID.WORN)))
 			{
-				Map<Integer, Integer> inventory = readContainer(InventoryID.INV);
-				inventorySnapshot = reconcile(inventorySnapshot, inventory, snapshot, equipmentSnapshot, wornFloor);
-				inventoryFloor = inventory;
-				equipmentSnapshot = snapshot;
 				pendingDepositContainer = recallActive ? InventoryID.WORN : -1;
 			}
 		}
@@ -438,46 +423,12 @@ public class BankRecallPlugin extends Plugin
 		}
 		if (containerId == InventoryID.INV)
 		{
-			inventoryFloor = lower(inventoryFloor, containerId);
+			tracker.inventoryChanged(readContainer(containerId));
 		}
 		else if (containerId == InventoryID.WORN)
 		{
-			wornFloor = lower(wornFloor, containerId);
+			tracker.wornChanged(readContainer(containerId));
 		}
-	}
-
-	private static Map<Integer, Integer> reconcile(Map<Integer, Integer> other, Map<Integer, Integer> otherHeld,
-		Map<Integer, Integer> carried, Map<Integer, Integer> replaced, Map<Integer, Integer> floor)
-	{
-		if (floor == null)
-		{
-			return other;
-		}
-
-		Map<Integer, Integer> result = new HashMap<>();
-		other.forEach((id, quantity) ->
-		{
-			int outstanding = Math.max(0, quantity - otherHeld.getOrDefault(id, 0));
-			int held = carried.getOrDefault(id, 0);
-			int recovered = Math.min(outstanding, Math.min(
-				Math.max(0, held - replaced.getOrDefault(id, 0)),
-				Math.max(0, held - floor.getOrDefault(id, 0))));
-			addPositive(result, id, quantity - recovered);
-		});
-		return result;
-	}
-
-	private Map<Integer, Integer> lower(Map<Integer, Integer> floor, int containerId)
-	{
-		if (floor == null)
-		{
-			return null;
-		}
-
-		Map<Integer, Integer> current = readContainer(containerId);
-		Map<Integer, Integer> lowered = new HashMap<>();
-		floor.forEach((id, quantity) -> lowered.put(id, Math.min(quantity, current.getOrDefault(id, 0))));
-		return lowered;
 	}
 
 	boolean isRecallActive()
@@ -497,45 +448,13 @@ public class BankRecallPlugin extends Plugin
 
 	Map<Integer, Integer> getInventoryRemaining()
 	{
-		Map<Integer, Integer> inventory = readContainer(InventoryID.INV);
-		Map<Integer, Integer> remaining = new HashMap<>();
-		inventorySnapshot.forEach((id, needed) ->
-			addPositive(remaining, id, needed - inventory.getOrDefault(id, 0)));
-		return remaining;
+		return tracker.getInventoryRemaining(readContainer(InventoryID.INV));
 	}
 
 	Map<Integer, Integer> getEquipmentRemaining()
 	{
-		Map<Integer, Integer> remaining = new HashMap<>();
-		if (!config.trackEquipment())
-		{
-			return remaining;
-		}
-
-		Map<Integer, Integer> inventory = readContainer(InventoryID.INV);
-		Map<Integer, Integer> worn = readContainer(InventoryID.WORN);
-		equipmentSnapshot.forEach((id, needed) ->
-		{
-			int surplus = Math.max(0, inventory.getOrDefault(id, 0) - inventorySnapshot.getOrDefault(id, 0));
-			addPositive(remaining, id, needed - worn.getOrDefault(id, 0) - surplus);
-		});
-		return remaining;
-	}
-
-	private static void addPositive(Map<Integer, Integer> quantities, int id, int quantity)
-	{
-		if (quantity > 0)
-		{
-			quantities.merge(id, quantity, Integer::sum);
-		}
-	}
-
-	private void clearState()
-	{
-		inventorySnapshot = Collections.emptyMap();
-		equipmentSnapshot = Collections.emptyMap();
-		inventoryFloor = null;
-		wornFloor = null;
+		return tracker.getEquipmentRemaining(readContainer(InventoryID.INV), readContainer(InventoryID.WORN),
+			config.trackEquipment());
 	}
 
 	private Map<Integer, Integer> readContainer(int containerId)
