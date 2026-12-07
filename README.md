@@ -1,5 +1,7 @@
 # Bank Recall
 
+<img src="assets/bank-recall-logo.png" alt="Bank Recall logo" width="128">
+
 Bank Recall remembers what you last deposited with **Deposit inventory** and **Deposit worn items**, then highlights those items in your bank so you can withdraw them again quickly. It can also show them together in a single Recall view.
 
 Tracking is passive: the plugin only reads your inventory, equipment and bank. It never clicks, withdraws or equips anything for you.
