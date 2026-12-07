@@ -134,15 +134,18 @@ public class BankRecallPlugin extends Plugin
 		{
 			deactivate();
 			button.hide();
+			tracker.clear();
 		});
-		tracker.clear();
 	}
 
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
-		deactivate();
-		tracker.clear();
+		clientThread.invoke(() ->
+		{
+			deactivate();
+			tracker.clear();
+		});
 	}
 
 	@Subscribe(priority = -1) // run after the bank value plugin rewrites the title
@@ -414,9 +417,13 @@ public class BankRecallPlugin extends Plugin
 		{
 			depositCheckQueued = false;
 			if (tracker.resolveDeposits(readContainer(InventoryID.INV), readContainer(InventoryID.WORN),
-				config.trackEquipment(), client.getTickCount()) && recallActive)
+				config.trackEquipment(), client.getTickCount()))
 			{
-				queueRefresh();
+				updateButton();
+				if (recallActive)
+				{
+					queueRefresh();
+				}
 			}
 		});
 	}
