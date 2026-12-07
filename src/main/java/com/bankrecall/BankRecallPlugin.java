@@ -186,7 +186,7 @@ public class BankRecallPlugin extends Plugin
 		{
 			deactivate();
 		}
-		else if (isBanked(getWithdrawableIds()))
+		else if (isBanked(getEquipmentRemaining().keySet()) || isBanked(getInventoryRemaining().keySet()))
 		{
 			showRecall();
 		}
@@ -294,13 +294,6 @@ public class BankRecallPlugin extends Plugin
 			options.add(RecallOption.CLEAR);
 		}
 		return options;
-	}
-
-	private Set<Integer> getWithdrawableIds()
-	{
-		Set<Integer> itemIds = new HashSet<>(getInventoryRemaining().keySet());
-		itemIds.addAll(getEquipmentRemaining().keySet());
-		return itemIds;
 	}
 
 	private boolean isBanked(Set<Integer> itemIds)
