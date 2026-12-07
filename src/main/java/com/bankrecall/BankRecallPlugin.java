@@ -82,6 +82,7 @@ public class BankRecallPlugin extends Plugin
 	private boolean recallActive;
 	private boolean layoutQueued;
 	private boolean refreshQueued;
+	private boolean buttonRefreshQueued;
 	private int pendingDepositContainer = -1;
 
 	@Override
@@ -136,6 +137,7 @@ public class BankRecallPlugin extends Plugin
 			queueLayout();
 		}
 		updateButton();
+		queueButtonRefresh();
 	}
 
 	@Subscribe(priority = 1)
@@ -159,6 +161,7 @@ public class BankRecallPlugin extends Plugin
 					deactivate();
 				}
 				updateButton();
+				queueButtonRefresh();
 			});
 		}
 	}
@@ -184,6 +187,21 @@ public class BankRecallPlugin extends Plugin
 			showRecall();
 		}
 		updateButton();
+	}
+
+	private void queueButtonRefresh()
+	{
+		if (buttonRefreshQueued)
+		{
+			return;
+		}
+
+		buttonRefreshQueued = true;
+		clientThread.invokeAtTickEnd(() ->
+		{
+			buttonRefreshQueued = false;
+			updateButton();
+		});
 	}
 
 	private void showRecall()
