@@ -243,7 +243,7 @@ public class BankRecallPlugin extends Plugin
 			layoutQueued = false;
 			if (recallActive && view.isOpen())
 			{
-				layout.apply();
+				layout.apply(!getInventoryRemaining().isEmpty() || !getEquipmentRemaining().isEmpty());
 			}
 		});
 	}

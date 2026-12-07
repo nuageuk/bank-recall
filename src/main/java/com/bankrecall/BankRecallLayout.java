@@ -23,6 +23,7 @@ import net.runelite.client.game.ItemManager;
 @Singleton
 class BankRecallLayout
 {
+	private static final int MESSAGE = 2;
 	private static final int ITEMS_PER_ROW = 8;
 	private static final int START_X = 51;
 	private static final int COLUMN_WIDTH = 48;
@@ -40,7 +41,7 @@ class BankRecallLayout
 
 	private final List<Integer> equipment = new ArrayList<>();
 	private final List<Integer> inventory = new ArrayList<>();
-	private final Widget[] headings = new Widget[2];
+	private final Widget[] headings = new Widget[3];
 	private final List<Widget> placed = new ArrayList<>();
 	private String originalTitle;
 
@@ -73,7 +74,7 @@ class BankRecallLayout
 		}
 	}
 
-	void apply()
+	void apply(boolean outstanding)
 	{
 		Widget container = client.getWidget(InterfaceID.Bankmain.ITEMS);
 		Widget[] children = container == null || container.isHidden() ? null : container.getDynamicChildren();
@@ -86,7 +87,7 @@ class BankRecallLayout
 		Map<Integer, Widget> visible = new HashMap<>();
 		for (Widget child : children)
 		{
-			if (child == null || child == headings[0] || child == headings[1])
+			if (child == null || isHeading(child))
 			{
 				continue;
 			}
@@ -100,6 +101,7 @@ class BankRecallLayout
 
 		int y = layoutSection(container, 0, "Equipment", equipment, visible, 0);
 		y = layoutSection(container, 1, "Inventory", inventory, visible, y);
+		y = layoutMessage(container, outstanding, y);
 		setTitle();
 		container.setScrollHeight(y);
 		client.runScript(ScriptID.UPDATE_SCROLLBAR, InterfaceID.Bankmain.SCROLLBAR, InterfaceID.Bankmain.ITEMS_CONTAINER,
@@ -161,9 +163,8 @@ class BankRecallLayout
 		heading.setText(title);
 		heading.setOriginalX(START_X);
 		heading.setOriginalY(y);
-		heading.setHidden(false);
-		heading.revalidate();
 
+		int before = placed.size();
 		int top = y + HEADING_HEIGHT;
 		for (int i = 0; i < itemIds.size(); i++)
 		{
@@ -179,8 +180,44 @@ class BankRecallLayout
 			}
 		}
 
+		heading.setHidden(placed.size() == before);
+		heading.revalidate();
+
 		int rows = (itemIds.size() + ITEMS_PER_ROW - 1) / ITEMS_PER_ROW;
 		return top + rows * ROW_HEIGHT + SECTION_GAP;
+	}
+
+	private int layoutMessage(Widget container, boolean outstanding, int y)
+	{
+		if (!placed.isEmpty())
+		{
+			if (headings[MESSAGE] != null)
+			{
+				headings[MESSAGE].setHidden(true);
+			}
+			return y;
+		}
+
+		Widget message = getHeading(container, MESSAGE);
+		message.setText(outstanding ? "Recalled items unavailable" : "All items recalled");
+		message.setXTextAlignment(WidgetTextAlignment.CENTER);
+		message.setOriginalX(START_X);
+		message.setOriginalY(ROW_HEIGHT);
+		message.setHidden(false);
+		message.revalidate();
+		return ROW_HEIGHT * 2;
+	}
+
+	private boolean isHeading(Widget widget)
+	{
+		for (Widget heading : headings)
+		{
+			if (widget == heading)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private Widget getHeading(Widget container, int section)
