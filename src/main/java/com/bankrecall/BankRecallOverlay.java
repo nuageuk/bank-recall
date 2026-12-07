@@ -61,7 +61,7 @@ public class BankRecallOverlay extends Overlay
 		}
 
 		Shape previousClip = graphics.getClip();
-		graphics.clip(getVisibleBounds(viewport));
+		graphics.clip(getVisibleBounds(viewport, items));
 		graphics.setFont(FontManager.getRunescapeSmallFont());
 		for (Widget child : children)
 		{
@@ -82,9 +82,9 @@ public class BankRecallOverlay extends Overlay
 		return null;
 	}
 
-	private Rectangle getVisibleBounds(Widget viewport)
+	private Rectangle getVisibleBounds(Widget viewport, Widget items)
 	{
-		Rectangle visible = new Rectangle(viewport.getBounds());
+		Rectangle visible = viewport.getBounds().intersection(items.getBounds());
 		Widget footer = client.getWidget(InterfaceID.Bankmain.BOTTOM);
 		if (footer != null && !footer.isHidden())
 		{
