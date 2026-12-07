@@ -184,16 +184,8 @@ public class BankRecallPlugin extends Plugin
 
 	private Set<Integer> getWithdrawableIds()
 	{
-		Map<Integer, Integer> inventory = readContainer(InventoryID.INV);
 		Set<Integer> itemIds = new HashSet<>(getInventoryRemaining().keySet());
-		getEquipmentRemaining().forEach((id, remaining) ->
-		{
-			int spare = Math.max(0, inventory.getOrDefault(id, 0) - inventorySnapshot.getOrDefault(id, 0));
-			if (remaining > spare)
-			{
-				itemIds.add(id);
-			}
-		});
+		itemIds.addAll(getEquipmentRemaining().keySet());
 		return itemIds;
 	}
 
@@ -346,9 +338,7 @@ public class BankRecallPlugin extends Plugin
 		Map<Integer, Integer> worn = readContainer(InventoryID.WORN);
 		equipmentSnapshot.forEach((id, needed) ->
 		{
-			int surplus = inventorySnapshot.containsKey(id)
-				? Math.max(0, inventory.getOrDefault(id, 0) - inventorySnapshot.get(id))
-				: 0;
+			int surplus = Math.max(0, inventory.getOrDefault(id, 0) - inventorySnapshot.getOrDefault(id, 0));
 			addPositive(remaining, id, needed - worn.getOrDefault(id, 0) - surplus);
 		});
 		return remaining;
