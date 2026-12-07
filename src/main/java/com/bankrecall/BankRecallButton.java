@@ -45,23 +45,14 @@ import net.runelite.api.widgets.WidgetType;
 @Singleton
 class BankRecallButton
 {
-	// The slot is the header space reserved for the button. The highlight and icon are centred within it.
-	private static final int SLOT_WIDTH = 20;
-	private static final int HIGHLIGHT_WIDTH = 18;
-	private static final int ICON_SIZE = 16;
+	private static final int SIZE = 20;
 	private static final int MAX_SEARCH_DEPTH = 4;
 	private static final int INACTIVE_OPACITY = 150;
-	private static final int HIGHLIGHT_COLOUR = 0xff981f;
-	private static final int HIGHLIGHT_OPACITY = 140;
-	// The highlight extends this far above and below the slot.
-	private static final int HIGHLIGHT_TOP = 2;
-	private static final int HIGHLIGHT_BOTTOM = 3;
 
 	@Inject
 	private Client client;
 
 	private Widget button;
-	private Widget highlight;
 	private List<RecallOption> options = List.of();
 	private Runnable onToggle;
 	private Consumer<RecallOption> onOption;
@@ -79,18 +70,12 @@ class BankRecallButton
 		this.onToggle = onToggle;
 		this.onOption = onOption;
 		Widget parent = title.getParent();
-		if (!isAttached(parent, button) || !isAttached(parent, highlight))
+		if (!isAttached(parent, button))
 		{
-			highlight = parent.createChild(-1, WidgetType.RECTANGLE);
-			highlight.setFilled(true);
-			highlight.setTextColor(HIGHLIGHT_COLOUR);
-			highlight.setOpacity(HIGHLIGHT_OPACITY);
-			highlight.setOriginalWidth(HIGHLIGHT_WIDTH);
-			highlight.setOriginalHeight(SLOT_WIDTH + HIGHLIGHT_TOP + HIGHLIGHT_BOTTOM);
 			button = parent.createChild(-1, WidgetType.GRAPHIC);
 			button.setSpriteId(SpriteID.Bankbuttons.RAID_SEND_TO_INVENTORY);
-			button.setOriginalWidth(ICON_SIZE);
-			button.setOriginalHeight(ICON_SIZE);
+			button.setOriginalWidth(SIZE);
+			button.setOriginalHeight(SIZE);
 			button.setHasListener(true);
 			button.setOnOpListener((JavaScriptCallback) this::onOp);
 		}
@@ -112,11 +97,11 @@ class BankRecallButton
 			findControls(root, title, parentX, close != null ? limit : Integer.MAX_VALUE, controls, 0);
 		}
 
-		// The slot sits flush against the close button, so the button stays put however much room the header has. It only
-		// moves left of a neighbouring control when the gap cannot hold the slot itself.
+		// The button sits flush against the close button in a fixed slot, so it stays put however much room the header has.
+		// It only moves left of a neighbouring control when the gap cannot hold the slot itself.
 		for (int[] control = nearest(controls, limit); control != null; control = nearest(controls, limit))
 		{
-			if (limit - control[1] - SLOT_WIDTH >= 0)
+			if (limit - control[1] - SIZE >= 0)
 			{
 				break;
 			}
@@ -124,24 +109,17 @@ class BankRecallButton
 			controls.remove(control);
 		}
 
-		// The highlight is sized the same whether or not it is shown, so the button never moves when toggled.
-		int slotRight = parent.getWidth() - limit;
-		int slotTop = title.getRelativeY() + (title.getHeight() - SLOT_WIDTH) / 2;
-		highlight.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
-		highlight.setOriginalX(slotRight + (SLOT_WIDTH - HIGHLIGHT_WIDTH) / 2);
-		highlight.setOriginalY(slotTop - HIGHLIGHT_TOP);
-		highlight.revalidate();
-
+		int x = parent.getWidth() - limit;
+		int y = title.getRelativeY() + (title.getHeight() - SIZE) / 2;
 		button.setXPositionMode(WidgetPositionMode.ABSOLUTE_RIGHT);
-		button.setOriginalX(slotRight + (SLOT_WIDTH - ICON_SIZE) / 2);
-		button.setOriginalY(slotTop + (SLOT_WIDTH - ICON_SIZE) / 2);
+		button.setOriginalX(x);
+		button.setOriginalY(y);
 		button.revalidate();
 	}
 
 	private void style(boolean active, boolean available, String idleAction)
 	{
 		boolean clearable = options.contains(RecallOption.CLEAR);
-		highlight.setHidden(!active);
 		button.setOpacity(active || available ? 0 : INACTIVE_OPACITY);
 		button.clearActions();
 		button.setHasListener(active || available || clearable);
@@ -178,11 +156,8 @@ class BankRecallButton
 	{
 		if (button != null)
 		{
-			highlight.setHidden(true);
-			highlight.revalidate();
 			button.setHidden(true);
 			button.revalidate();
-			highlight = null;
 			button = null;
 		}
 	}
@@ -195,7 +170,7 @@ class BankRecallButton
 	{
 		for (Widget child : getChildren(widget, true))
 		{
-			if (child == button || child == highlight || child.isHidden())
+			if (child == button || child.isHidden())
 			{
 				continue;
 			}
